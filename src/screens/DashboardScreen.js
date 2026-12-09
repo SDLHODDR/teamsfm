@@ -1,13 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import DashboardHeader from '../components/DashboardHeader';
-import { DashboardStatus, Insights, QuickActions, TodayTourPlan, TopCounts } from '../components/dashboard/DashboardSections';
+import { DashboardAdditionalActions, DashboardStatus, Insights, LeaderboardV2, QuickActions, ReportingStatus, TodayTourPlan, TopCounts } from '../components/dashboard/DashboardSections';
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import { spacing } from '../theme';
 import { formatIstDate, getIstGreeting } from '../utils/formatters';
+
+// Dashboard figures are current-month to date. The backend also uses the current month.
+const DASHBOARD_TEST_MONTH_OFFSET = 0;
+
+function getDashboardMonthDate() {
+  const date = new Date();
+  return new Date(date.getFullYear(), date.getMonth() + DASHBOARD_TEST_MONTH_OFFSET, 15);
+}
+
+function getDashboardMonth(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
 
 function firstValue(source, keys) {
   for (const key of keys) {
@@ -73,39 +85,74 @@ function getEmployeePhoto(employee) {
 export default function DashboardScreen() {
   const { signOut, employeeContext } = useAuth();
   const [dashboard, setDashboard] = useState(null);
+  const [dashboardLoading, setDashboardLoading] = useState(true);
   const [tourPlan, setTourPlan] = useState(null);
+  const [tourPlanLoading, setTourPlanLoading] = useState(true);
+  const [tourPlanError, setTourPlanError] = useState(null);
+  const [pobSob, setPobSob] = useState(null);
+  const [expenses, setExpenses] = useState(null);
+  const [leaderboard, setLeaderboard] = useState({ rows: [], loading: true });
+  const [leaderboardScope, setLeaderboardScope] = useState('geo');
+  const [leaderboardPeriod, setLeaderboardPeriod] = useState('yearly');
+  const [leaderboardPeriodValue, setLeaderboardPeriodValue] = useState(String(new Date().getFullYear()));
   const { setActiveRoute } = useAppContext();
   const { isTablet, isLandscape } = useResponsiveLayout();
   const wide = isTablet && isLandscape;
+  const phone = !isTablet;
+  const dashboardMonthDate = useMemo(() => getDashboardMonthDate(), []);
+  const dashboardMonth = useMemo(() => getDashboardMonth(dashboardMonthDate), [dashboardMonthDate]);
+
+  function updateTourCustomer(updatedCustomer) {
+    setTourPlan((current) => current ? { ...current, customers: (current.customers || []).map((customer) => customer.customer_id === updatedCustomer.customer_id ? { ...customer, ...updatedCustomer } : customer) } : current);
+  }
 
   useEffect(() => {
     let active = true;
-    authService.getDashboard()
-      .then((data) => {
-        if (active) setDashboard(data);
-      })
-      .catch(() => {
-        // Keep the existing dashboard cards when the metrics endpoint is unavailable.
-      });
+    Promise.allSettled([
+      authService.getDashboard(),
+      authService.getExpenses(),
+      authService.getPobSob(dashboardMonth),
+      authService.getTodayTourPlan(),
+    ]).then(([dashboardResult, expensesResult, pobSobResult, tourPlanResult]) => {
+      if (!active) return;
+      setTourPlanError(null);
+      setDashboardLoading(false);
+      if (dashboardResult.status === 'fulfilled') setDashboard(dashboardResult.value);
+      if (expensesResult.status === 'fulfilled') setExpenses(expensesResult.value);
+      if (pobSobResult.status === 'fulfilled') setPobSob(pobSobResult.value);
+      if (tourPlanResult.status === 'fulfilled') setTourPlan(tourPlanResult.value);
+      if (tourPlanResult.status === 'rejected') setTourPlanError(tourPlanResult.reason?.message || "Today's tour plan could not be loaded.");
+      setTourPlanLoading(false);
+    });
 
     return () => { active = false; };
-  }, []);
+  }, [dashboardMonth, dashboardMonthDate, employeeContext?.emp_level]);
 
   useEffect(() => {
     let active = true;
-    authService.getTodayTourPlan()
-      .then((data) => {
-        if (active) setTourPlan(data);
-      })
-      .catch(() => {
-        // Keep the existing dashboard cards when tour-plan data is unavailable.
-      });
+    // Future role-based access:
+    // if (Number(employeeContext?.emp_level) > 2) return undefined;
+    const loadingTimer = setTimeout(() => {
+      if (active) setLeaderboard((current) => ({ ...(current || {}), loading: true, error: false }));
+    }, 0);
+    authService.getLeaderboard(leaderboardScope, leaderboardPeriod, leaderboardPeriodValue).then((data) => {
+      if (active) setLeaderboard({ ...(data || { rows: [] }), loading: false, error: false });
+    }).catch((requestError) => {
+      if (active) setLeaderboard((current) => ({ ...(current || {}), loading: false, error: true, errorMessage: requestError?.message || 'Unknown API error' }));
+    });
+    return () => { active = false; clearTimeout(loadingTimer); };
+  }, [employeeContext?.emp_level, leaderboardScope, leaderboardPeriod, leaderboardPeriodValue]);
 
-    return () => { active = false; };
-  }, []);
+  function handleLeaderboardPeriodChange(nextPeriod) {
+    const currentYear = new Date().getFullYear();
+    const nextValue = nextPeriod === 'monthly' ? `${currentYear}-01` : nextPeriod === 'quarterly' ? `${currentYear}-Q1` : String(currentYear);
+    setLeaderboardPeriod(nextPeriod);
+    setLeaderboardPeriodValue(nextValue);
+  }
 
-  return <View style={[styles.screen, wide && styles.wideScreen]}>
+  return <View style={[styles.screen, wide && styles.wideScreen]}>{[
     <DashboardHeader
+      key="dashboard-header"
       compact={!wide}
       sidebarLayout={wide}
       employeeName={getEmployeeName(employeeContext)}
@@ -115,15 +162,18 @@ export default function DashboardScreen() {
       greeting={getIstGreeting()}
       date={formatIstDate()}
       signOut={signOut}
-    />
-    <TopCounts compact={!wide} dashboard={dashboard} tourPlan={tourPlan} />
+    />,
+    <TopCounts key="dashboard-counts" compact={!wide} phone={phone} dashboard={dashboard} tourPlan={tourPlan} pobSob={pobSob} expenses={expenses} loading={dashboardLoading} />,
+    <LeaderboardV2 key="dashboard-leaderboard" data={leaderboard} compact={!wide} scope={leaderboardScope} period={leaderboardPeriod} periodValue={leaderboardPeriodValue} employee={employeeContext} dashboard={dashboard} onScopeChange={setLeaderboardScope} onPeriodChange={handleLeaderboardPeriodChange} onPeriodValueChange={setLeaderboardPeriodValue} />,
     <View key={wide ? 'dashboard-wide' : 'dashboard-stacked'} style={[styles.middleLayout, wide && styles.wideMiddleLayout]}>
-      <TodayTourPlan compact={!wide && !isTablet} tourPlan={tourPlan} />
-      <View style={[styles.insightsColumn, wide && styles.wideInsights]}><Insights tourPlan={tourPlan} /></View>
-    </View>
-    <QuickActions setActiveRoute={setActiveRoute} compact={!wide} />
-    <DashboardStatus signOut={signOut} compact={!wide} />
-  </View>;
+      <TodayTourPlan compact={!wide && !isTablet} phone={phone} tourPlan={tourPlan} loading={tourPlanLoading} error={tourPlanError} onCustomerUpdated={updateTourCustomer} />
+      <View style={[styles.insightsColumn, wide && styles.wideInsights]}><Insights phone={phone} tourPlan={tourPlan} pobSob={pobSob} expenses={expenses} loading={dashboardLoading} /></View>
+    </View>,
+    <ReportingStatus key="dashboard-reporting" dashboard={dashboard} loading={dashboardLoading} setActiveRoute={setActiveRoute} />,
+    <QuickActions key="dashboard-quick-actions" setActiveRoute={setActiveRoute} compact={!wide} dashboard={dashboard} />,
+    <DashboardAdditionalActions key="dashboard-additional-actions" setActiveRoute={setActiveRoute} compact={!wide} dashboard={dashboard} />,
+    <DashboardStatus key="dashboard-status" signOut={signOut} compact={!wide} />,
+  ]}</View>;
 }
 
 const styles = StyleSheet.create({

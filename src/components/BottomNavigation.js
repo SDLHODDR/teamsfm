@@ -5,10 +5,12 @@ import { navigationItems } from '../navigation/navigationItems';
 import { colors, spacing } from '../theme';
 import NavigationItem from './NavigationItem';
 
+const byKey = (key, label) => ({ ...navigationItems.find((item) => item.key === key), label });
 const compactNavigation = [
-  { ...navigationItems[0], label: 'Dashboard' },
-  { ...navigationItems[1], label: 'Route Plan' },
-  navigationItems[4],
+  byKey('dashboard', 'Dashboard'),
+  byKey('tour-plans', 'Tour Plans'),
+  byKey('routes', 'Route'),
+  byKey('orders', 'POB / SOB'),
   { key: 'price-list', label: 'Price List', icon: 'layers' },
 ];
 

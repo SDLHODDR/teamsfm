@@ -2,7 +2,17 @@ import * as SecureStore from 'expo-secure-store';
 
 const ACCESS_TOKEN_KEY = 'teamSFM.access_token';
 const ACCESS_EXPIRES_AT_KEY = 'teamSFM.access_expires_at';
+const REMEMBER_ME_KEY = 'teamSFM.remember_me';
+const REMEMBERED_USERNAME_KEY = 'teamSFM.remembered_username';
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || '').replace(/\/$/, '');
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+  return () => {
+    if (unauthorizedHandler === handler) unauthorizedHandler = null;
+  };
+}
 
 function ensureApiUrl() {
   if (!API_BASE_URL) {
@@ -10,9 +20,12 @@ function ensureApiUrl() {
   }
 }
 
-async function request(path, options = {}, token) {
+async function request(path, options = {}, token, suppressUnauthorized = false) {
   ensureApiUrl();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const normalizedPath = API_BASE_URL.endsWith('/api') && path.startsWith('/api/')
+    ? path.slice('/api'.length)
+    : path;
+  const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
     ...options,
     headers: {
       Accept: 'application/json',
@@ -30,7 +43,13 @@ async function request(path, options = {}, token) {
   }
 
   if (!response.ok) {
-    throw new Error(payload?.message || 'The API request failed.');
+    const error = new Error(payload?.message || 'The API request failed.');
+    error.status = response.status;
+    if (response.status === 401 && !suppressUnauthorized) {
+      await clearSession();
+      unauthorizedHandler?.();
+    }
+    throw error;
   }
 
   if (!payload?.data || typeof payload.data !== 'object') {
@@ -60,6 +79,12 @@ async function clearSession() {
     SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
     SecureStore.deleteItemAsync(ACCESS_EXPIRES_AT_KEY),
   ]);
+}
+
+async function saveRememberedLogin(username, rememberMe) {
+  await SecureStore.setItemAsync(REMEMBER_ME_KEY, String(Boolean(rememberMe)));
+  if (rememberMe) await SecureStore.setItemAsync(REMEMBERED_USERNAME_KEY, username.trim());
+  else await SecureStore.deleteItemAsync(REMEMBERED_USERNAME_KEY);
 }
 
 async function readValidToken() {
@@ -93,13 +118,28 @@ function getIstDate(date = new Date()) {
 }
 
 export const authService = {
-  async login(username, password) {
+  async checkDatabaseHealth() {
+    return request('/api/v1/health/db');
+  },
+
+  async login(username, password, rememberMe = true) {
     const data = await request('/api/v1/auth/login', {
       method: 'POST',
       body: JSON.stringify({ username: username.trim(), password }),
     });
-    await saveSession(data);
+    await Promise.all([saveSession(data), saveRememberedLogin(username, rememberMe)]);
     return this.getEmployeeContext();
+  },
+
+  async getRememberedUsername() {
+    return SecureStore.getItemAsync(REMEMBERED_USERNAME_KEY);
+  },
+
+  async requestPasswordReset(employeeCode) {
+    return request('/api/v1/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ employee_code: employeeCode.trim() }),
+    });
   },
 
   async getEmployeeContext() {
@@ -118,6 +158,149 @@ export const authService = {
     const token = await readValidToken();
     if (!token) return null;
     return request('/api/v1/dashboard', {}, token);
+  },
+
+  async getLeaderboard(scope = 'geo', period = 'yearly', periodValue) {
+    const token = await readValidToken();
+    if (!token) return null;
+    // Leaderboard is an optional dashboard widget; do not invalidate the
+    // whole session if this endpoint has a temporary auth/config mismatch.
+    const selectedPeriod = periodValue ? `&period_value=${encodeURIComponent(periodValue)}` : '';
+    return request('/api/v1/leaderboard?scope=' + encodeURIComponent(scope) + '&period=' + encodeURIComponent(period) + selectedPeriod, {}, token, true);
+  },
+
+  async getExpenses() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/expenses', {}, token);
+  },
+
+  async getPriceList() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/price-list', {}, token);
+  },
+
+  async getRoutes() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/routes', {}, token);
+  },
+
+  async getRouteCustomers(routeId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/routes/${encodeURIComponent(routeId)}/customers`, {}, token);
+  },
+
+  async getPobSob(month = getIstDate().slice(0, 7)) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/pob-sob?month=${encodeURIComponent(month)}`, {}, token);
+  },
+
+  async getPobSobOptions(customerId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    const query = customerId == null ? '' : `?customer_id=${encodeURIComponent(customerId)}`;
+    return request(`/api/v1/pob-sob/options${query}`, {}, token);
+  },
+
+  async getPobSobOrder(orderId, source) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/pob-sob/orders/${encodeURIComponent(orderId)}?source=${encodeURIComponent(source)}`, {}, token);
+  },
+
+  async savePobSobOrder(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/pob-sob/orders', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async confirmPobSobOrder(orderId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/pob-sob/orders/${encodeURIComponent(orderId)}/confirm`, { method: 'POST' }, token);
+  },
+
+  async getTourPlans(month) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/tour-plans?month=${encodeURIComponent(month)}`, {}, token);
+  },
+
+  async getTourPlanActivities() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/tour-plans/activities', {}, token);
+  },
+
+  async getTourPlanRoutes(date) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/tour-plans/routes?date=${encodeURIComponent(date)}`, {}, token);
+  },
+
+  async saveTourPlanDraft(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/tour-plans/draft', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async submitTourPlan(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/tour-plans/submit', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async getLeaves(month) {
+    const token = await readValidToken();
+    if (!token) return null;
+    const query = month ? `?month=${encodeURIComponent(month)}` : '';
+    return request(`/api/v1/leaves${query}`, {}, token);
+  },
+
+  async getLeaveOptions() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/leaves/options', {}, token);
+  },
+
+  async saveLeave(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/leaves', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async getMonthlyReport(month) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/reports/monthly?month=${encodeURIComponent(month)}`, {}, token);
+  },
+
+  async getDailyReport(date) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/reports/daily?date=${encodeURIComponent(date)}`, {}, token);
+  },
+
+  async getAspCampaignOrders() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/asp-campaign', {}, token);
+  },
+
+  async getAspCampaignOptions() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/asp-campaign/options', {}, token);
+  },
+
+  async saveAspCampaignOrder(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/asp-campaign/orders', { method: 'POST', body: JSON.stringify(body) }, token);
   },
 
   async getTodayTourPlan(date = new Date()) {
@@ -142,8 +325,46 @@ export const authService = {
     };
   },
 
+  async getRouteCustomer(routeId, customerId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/routes/${encodeURIComponent(routeId)}/customers/${encodeURIComponent(customerId)}`, {}, token);
+  },
+
+  async updateRouteCustomer(routeId, customerId, profile) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/routes/${encodeURIComponent(routeId)}/customers/${encodeURIComponent(customerId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(profile),
+    }, token);
+  },
+
+  async requestRouteCustomerConsentOtp(routeId, customerId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/routes/${encodeURIComponent(routeId)}/customers/${encodeURIComponent(customerId)}/consent/otp`, {
+      method: 'POST',
+      body: JSON.stringify({ consent: true }),
+    }, token);
+  },
+
+  async verifyRouteCustomerConsentOtp(routeId, customerId, otp) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/routes/${encodeURIComponent(routeId)}/customers/${encodeURIComponent(customerId)}/consent/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ otp }),
+    }, token);
+  },
+
   async restoreSession() {
     try {
+      const rememberMe = await SecureStore.getItemAsync(REMEMBER_ME_KEY);
+      if (rememberMe === 'false') {
+        await clearSession();
+        return null;
+      }
       return await this.getEmployeeContext();
     } catch {
       return null;
@@ -156,6 +377,8 @@ export const authService = {
       if (token) await request('/api/v1/auth/logout', { method: 'POST' }, token);
     } finally {
       await clearSession();
+      await SecureStore.deleteItemAsync(REMEMBER_ME_KEY);
+      await SecureStore.deleteItemAsync(REMEMBERED_USERNAME_KEY);
     }
   },
 };

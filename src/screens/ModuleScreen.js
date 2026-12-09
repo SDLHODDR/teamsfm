@@ -3,6 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import AppHeader from '../components/AppHeader';
 import KpiCard from '../components/KpiCard';
 import SectionHeader from '../components/SectionHeader';
+import PriceListScreen from './PriceListScreen';
+import RouteMapScreen from './RouteMapScreen';
+import RouteListScreen from './RouteListScreen';
+import { AspCampaignScreen, ExpensesScreen, LeaveScreen, PobSobScreen, ReportsScreen, TourPlansScreen } from './OperationsScreen';
 import { colors, spacing } from '../theme';
 
 const moduleContent = {
@@ -48,9 +52,60 @@ const moduleContent = {
     section: 'Available reports',
     rows: [['Monthly performance', 'November 2026', 'Ready'], ['Daily activity', '28 Nov 2026', 'Ready'], ['Route coverage', 'November 2026', 'Ready']],
   },
+  expenses: {
+    title: 'Expenses',
+    subtitle: 'Submit and review daily expense claims.',
+    metrics: [['This month', '0', 'Expense total', 'blue'], ['Pending', '0', 'Awaiting review', 'green'], ['Entries', '0', 'Submitted claims', 'blue']],
+    section: 'Expense activity',
+    rows: [['No expense entries yet', 'Add a daily expense from this module', 'Ready']],
+  },
+  'field-work': {
+    title: 'Field Work',
+    subtitle: "Start and record today's field activities.",
+    metrics: [['Today', '0', 'Activities', 'blue'], ['Completed', '0', 'Visits completed', 'green'], ['Remaining', '0', 'Open activities', 'blue']],
+    section: 'Field work activity',
+    rows: [['No field work activity yet', 'Start from your assigned plan', 'Ready']],
+  },
+  'non-field-work': {
+    title: 'Non-field Work',
+    subtitle: 'Record approved non-field activities.',
+    metrics: [['Today', '0', 'Activities', 'blue'], ['Completed', '0', 'Activities completed', 'green'], ['Pending', '0', 'Open activities', 'blue']],
+    section: 'Non-field work activity',
+    rows: [['No non-field work activity yet', 'Add an activity when reporting is available', 'Ready']],
+  },
+  'non-reporting': {
+    title: 'Non-Reporting Activity',
+    subtitle: 'Complete the activity for the selected non-reporting date.',
+    metrics: [['Pending dates', '0', 'Dates requiring action', 'blue'], ['Completed', '0', 'Activities completed', 'green'], ['Status', 'Open', 'Current request', 'blue']],
+    section: 'Non-reporting dates',
+    rows: [['No date selected', 'Open a highlighted reporting date to continue', 'Pending']],
+  },
+  'asp-campaign': {
+    title: 'ASP Sanjevani',
+    subtitle: 'Review and manage your ASP campaign activity.',
+    metrics: [['Campaigns', '0', 'Active campaigns', 'blue'], ['Orders', '0', 'Campaign orders', 'green'], ['Value', '₹0', 'Campaign value', 'blue']],
+    section: 'Campaign activity',
+    rows: [['No campaign activity yet', 'Campaign access is division based', 'Ready']],
+  },
+  leaves: {
+    title: 'Leaves',
+    subtitle: 'Apply for leave and review leave status.',
+    metrics: [['Available', '0', 'Leave balance', 'blue'], ['Pending', '0', 'Requests in review', 'green'], ['Approved', '0', 'Approved requests', 'blue']],
+    section: 'Leave requests',
+    rows: [['No leave requests yet', 'Apply for leave when needed', 'Ready']],
+  },
 };
 
 export default function ModuleScreen({ moduleKey }) {
+  if (moduleKey === 'price-list') return <PriceListScreen />;
+  if (moduleKey === 'routes') return <RouteMapScreen />;
+  if (moduleKey === 'route-list') return <RouteListScreen />;
+  if (moduleKey === 'tour-plans') return <TourPlansScreen />;
+  if (moduleKey === 'expenses') return <ExpensesScreen />;
+  if (moduleKey === 'leaves') return <LeaveScreen />;
+  if (moduleKey === 'reports') return <ReportsScreen />;
+  if (moduleKey === 'asp-campaign') return <AspCampaignScreen />;
+  if (moduleKey === 'orders') return <PobSobScreen />;
   const content = moduleContent[moduleKey] || moduleContent['day-plans'];
 
   return <View>

@@ -8,11 +8,9 @@ import UiIcon from './UiIcon';
 const sidebarItems = [
   { key: 'dashboard', label: 'Dashboard', icon: 'home' },
   { key: 'routes', label: 'Route', icon: 'location' },
+  { key: 'route-list', label: 'Route List', icon: 'location' },
   { key: 'price-list', label: 'Price List', icon: 'layers' },
-  { key: 'orders', label: 'POB / SOB', icon: 'cart' },
-  { key: 'expenses', label: 'Expenses', icon: 'receipt' },
-  { key: 'gps-tracking', label: 'GPS Tracking', icon: 'location' },
-  { key: 'notifications', label: 'Notifications', icon: 'bell' },
+  { key: 'orders', label: 'POB/SOB', icon: 'cart' },
   { key: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
@@ -28,11 +26,11 @@ export default function SidebarNavigation() {
 }
 
 const styles = StyleSheet.create({
-  sidebar: { width: 224, paddingHorizontal: spacing.md, paddingTop: spacing.lg, backgroundColor: colors.navy },
+  sidebar: { width: 224, paddingHorizontal: spacing.md, paddingTop: spacing.xl, backgroundColor: colors.navy },
   brand: { zIndex: 1, alignItems: 'center' },
-  caption: { color: colors.white, fontSize: 11, fontWeight: '600', marginTop: 2 },
+  caption: { color: colors.white, fontSize: 12, fontWeight: '600', marginTop: 2 },
   nav: { zIndex: 1, marginTop: spacing.lg },
   item: { minHeight: 43, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: 11, marginBottom: spacing.xs },
   activeItem: { backgroundColor: colors.green },
-  label: { color: colors.white, fontSize: 14, fontWeight: '700' },
+  label: { color: colors.white, fontSize: 15, fontWeight: '700' },
 });

@@ -22,6 +22,6 @@ const styles = StyleSheet.create({
   compact: { flex: 1, flexDirection: 'column', gap: 2, minHeight: 56, paddingHorizontal: spacing.xs, paddingVertical: spacing.xs, marginBottom: 0 },
   active: { backgroundColor: colors.green },
   icon: { width: 24, color: colors.muted, fontSize: 20, textAlign: 'center' },
-  label: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  label: { color: colors.muted, fontSize: 14, fontWeight: '600' },
   activeText: { color: colors.white },
 });

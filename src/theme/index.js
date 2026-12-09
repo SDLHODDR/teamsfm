@@ -15,10 +15,10 @@ export const colors = {
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
 
 export const typography = {
-  title: { fontSize: 24, fontWeight: '700' },
-  section: { fontSize: 18, fontWeight: '700' },
-  body: { fontSize: 14, fontWeight: '400' },
-  caption: { fontSize: 12, fontWeight: '500' },
+  title: { fontSize: 26, fontWeight: '700' },
+  section: { fontSize: 20, fontWeight: '700' },
+  body: { fontSize: 15, fontWeight: '400' },
+  caption: { fontSize: 13, fontWeight: '500' },
 };
 
 export const layout = { tabletBreakpoint: 768, wideBreakpoint: 1024, maxContentWidth: 1440 };

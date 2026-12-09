@@ -1,6 +1,6 @@
 param(
   [string]$AvdName = 'Pixel_6_API_36',
-  [string]$ApiBaseUrl = 'http://127.0.0.1:8080',
+  [string]$ApiBaseUrl = '',
   [string]$BackendPath = 'D:\projects\mobieapp_psr',
   [string]$DeviceId = '',
   [switch]$ConnectedOnly,
@@ -12,6 +12,24 @@ $ErrorActionPreference = 'Stop'
 
 $projectPath = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $projectPath
+
+if (-not $ApiBaseUrl) {
+  $localEnvPath = Join-Path $projectPath '.env.local'
+  if (-not (Test-Path -LiteralPath $localEnvPath)) {
+    throw "No API base URL was supplied and .env.local was not found at $localEnvPath. Pass -ApiBaseUrl explicitly."
+  }
+
+  $envLine = Get-Content -LiteralPath $localEnvPath | Where-Object { $_ -match '^\s*EXPO_PUBLIC_API_BASE_URL\s*=' } | Select-Object -First 1
+  if (-not $envLine) {
+    throw "EXPO_PUBLIC_API_BASE_URL is missing from $localEnvPath. Pass -ApiBaseUrl explicitly."
+  }
+
+  $ApiBaseUrl = ($envLine -replace '^\s*EXPO_PUBLIC_API_BASE_URL\s*=\s*', '').Trim().Trim('"').Trim("'")
+}
+
+if (-not $ApiBaseUrl) {
+  throw 'The API base URL is empty. Set EXPO_PUBLIC_API_BASE_URL in .env.local or pass -ApiBaseUrl explicitly.'
+}
 
 $sdkCandidates = @(
   $env:ANDROID_SDK_ROOT,

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { authService } from '../services/authService';
+import { authService, setUnauthorizedHandler } from '../services/authService';
 
 const AuthContext = createContext(null);
 const SPLASH_MINIMUM_MS = 1800;
@@ -23,16 +23,22 @@ export function AuthProvider({ children }) {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => setUnauthorizedHandler(() => {
+    setUser(null);
+    setStatus('unauthenticated');
+    setError(null);
+  }), []);
+
   const value = useMemo(() => ({
     status,
     user,
     employeeContext: user,
     error,
-    async signIn(username, password) {
+    async signIn(username, password, rememberMe) {
       setStatus('signing-in');
       setError(null);
       try {
-        const authenticatedUser = await authService.login(username, password);
+        const authenticatedUser = await authService.login(username, password, rememberMe);
         setUser(authenticatedUser);
         setStatus('authenticated');
         return authenticatedUser;
