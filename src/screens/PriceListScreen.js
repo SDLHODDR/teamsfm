@@ -51,12 +51,13 @@ function CategoryItem({ category, active, onPress }) {
 }
 
 export default function PriceListScreen() {
-  const { isTablet } = useResponsiveLayout();
+  const { isTablet, isLandscape } = useResponsiveLayout();
   const [data, setData] = useState({ categories: [], products: [], updatedAt: '' });
   const [activeCategory, setActiveCategory] = useState('all');
-  const [query, setQuery] = useState('');
+  const [query, setQueryState] = useState('');
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -64,11 +65,16 @@ export default function PriceListScreen() {
     return () => { active = false; };
   }, []);
 
-  const visibleProducts = useMemo(() => data.products.filter((product) => (activeCategory === 'all' || product.category === activeCategory) && product.name.toLowerCase().includes(query.trim().toLowerCase())), [activeCategory, data.products, query]);
+  const filteredProducts = useMemo(() => data.products.filter((product) => (activeCategory === 'all' || product.category === activeCategory) && product.name.toLowerCase().includes(query.trim().toLowerCase())), [activeCategory, data.products, query]);
+  const pageSize = isTablet ? 12 : 6;
+  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const safePage = Math.min(page, pageCount - 1);
+  const setQuery = (value) => { setQueryState(value); setPage(0); };
+  const visibleProducts = filteredProducts.slice(safePage * pageSize, (safePage + 1) * pageSize);
   const activeLabel = data.categories.find((category) => category.id === activeCategory)?.label || 'Products';
 
   return <View>
-    <AppHeader title="Price List" subtitle="Live catalogue · updated from business price list" rightContent={<View style={styles.headerCount}><Text style={styles.headerCountValue}>{status === 'loading' ? '…' : data.products.length}</Text><Text style={styles.headerCountLabel}>active products</Text></View>} />
+    <AppHeader mobileCompact={!isLandscape} title="Price List" subtitle="Live catalogue · updated from business price list" rightContent={<View style={styles.headerCount}><Text style={styles.headerCountValue}>{status === 'loading' ? '…' : data.products.length}</Text><Text style={styles.headerCountLabel}>active products</Text></View>} />
     <View style={styles.toolbar}><View style={styles.searchWrap}><Text style={styles.searchIcon}>⌕</Text><TextInput accessibilityLabel="Search products" placeholder="Search product name" placeholderTextColor={colors.muted} value={query} onChangeText={setQuery} style={styles.searchInput} /></View><View style={styles.updated}><View style={styles.liveDot} /><Text style={styles.updatedText}>{data.updatedAt || 'Live prices'}</Text></View></View>
     {status === 'loading' ? <View style={styles.state}><ActivityIndicator color={colors.blue} /><Text style={styles.stateText}>Loading live price list…</Text></View> : null}
     {status === 'error' ? <View style={styles.state}><Text style={styles.errorTitle}>Price list unavailable</Text><Text style={styles.stateText}>{error}</Text></View> : null}

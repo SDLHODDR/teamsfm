@@ -10,3 +10,17 @@ export async function requestForegroundLocationPermission() {
     return { granted: false, canAskAgain: true, unavailable: true };
   }
 }
+
+export async function requestTrackingPermissions() {
+  try {
+    const Location = require('expo-location');
+    const foreground = await requestForegroundLocationPermission();
+    if (!foreground.granted || !Location.requestBackgroundPermissionsAsync) return foreground;
+    const background = await Location.getBackgroundPermissionsAsync();
+    if (background.granted || background.canAskAgain === false) return { ...foreground, backgroundGranted: background.granted };
+    const requested = await Location.requestBackgroundPermissionsAsync();
+    return { ...foreground, backgroundGranted: requested.granted };
+  } catch {
+    return { granted: false, backgroundGranted: false, canAskAgain: true, unavailable: true };
+  }
+}

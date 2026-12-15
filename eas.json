@@ -1,0 +1,23 @@
+{
+  "build": {
+    "debug": {
+      "distribution": "internal",
+      "developmentClient": true,
+      "environment": "development",
+      "env": {
+        "APP_ENV": "debug",
+        "EXPO_PUBLIC_API_BASE_URL": "http://127.0.0.1:8080/api/"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "environment": "production",
+      "android": {
+        "buildType": "apk"
+      }
+    }
+  }
+}

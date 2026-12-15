@@ -4,9 +4,9 @@ import AppHeader from '../components/AppHeader';
 import KpiCard from '../components/KpiCard';
 import SectionHeader from '../components/SectionHeader';
 import PriceListScreen from './PriceListScreen';
-import RouteMapScreen from './RouteMapScreen';
 import RouteListScreen from './RouteListScreen';
-import { AspCampaignScreen, ExpensesScreen, LeaveScreen, PobSobScreen, ReportsScreen, TourPlansScreen } from './OperationsScreen';
+import GpsTrackingScreen from './GpsTrackingScreen';
+import { AspCampaignScreen, ExpensesScreen, FieldWorkScreen, LeaveScreen, NonFieldActivityScreen, NonReportingScreen, PobSobScreen, ReportsScreen, TourPlansScreen } from './OperationsScreen';
 import { colors, spacing } from '../theme';
 
 const moduleContent = {
@@ -98,9 +98,13 @@ const moduleContent = {
 
 export default function ModuleScreen({ moduleKey }) {
   if (moduleKey === 'price-list') return <PriceListScreen />;
-  if (moduleKey === 'routes') return <RouteMapScreen />;
-  if (moduleKey === 'route-list') return <RouteListScreen />;
+  if (moduleKey === 'routes') return <RouteListScreen />;
+  if (moduleKey === 'gps-tracking') return <GpsTrackingScreen />;
   if (moduleKey === 'tour-plans') return <TourPlansScreen />;
+  if (moduleKey === 'day-plans') return <FieldWorkScreen dayPlans />;
+  if (moduleKey === 'field-work') return <FieldWorkScreen />;
+  if (moduleKey === 'non-field-work') return <NonFieldActivityScreen />;
+  if (moduleKey === 'non-reporting') return <NonReportingScreen />;
   if (moduleKey === 'expenses') return <ExpensesScreen />;
   if (moduleKey === 'leaves') return <LeaveScreen />;
   if (moduleKey === 'reports') return <ReportsScreen />;

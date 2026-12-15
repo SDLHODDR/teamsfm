@@ -83,7 +83,7 @@ export default function LoginScreen() {
           accessibilityLabel="teamSFM login screen"
         />
         <Image
-          source={require('../../assets/teamSFM-logo-blue.png')}
+          source={require('../../assets/teamSFM-logo-color-transparent.png')}
           resizeMode="contain"
           style={[styles.loginLogo, { width: logoWidth, height: logoHeight, top: logoTop, left: logoLeft }]}
           accessibilityLabel="teamSFM logo"
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.md },
   loginFrame: { width: 330, overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderColor: '#C5DCE8', backgroundColor: '#FFFFFF', shadowColor: '#44758D', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.2, shadowRadius: 18, elevation: 8 },
   referenceImage: { position: 'absolute', left: 0, top: 0 },
-  loginLogo: { position: 'absolute', borderRadius: 12, overflow: 'hidden', backgroundColor: '#2D3980', transform: [{ scale: 1.08 }] },
+  loginLogo: { position: 'absolute', borderRadius: 12, overflow: 'hidden', backgroundColor: 'transparent', transform: [{ scale: 1.08 }] },
   formPanel: { position: 'absolute', left: 0, right: 0, top: '43%', paddingHorizontal: '9%', paddingTop: spacing.md },
   forgotPanel: { top: '40%' },
   formTitle: { color: colors.navy, fontSize: 18, fontWeight: '900', textAlign: 'center', marginBottom: spacing.xs },

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
+import { recordGpsEvent } from '../../services/gpsService';
 import { colors, spacing } from '../../theme';
 
 const fieldConfig = [
@@ -18,7 +20,21 @@ function formatVerifiedDate(value) {
   return value ? String(value) : '';
 }
 
+function isTruthyStatus(value) {
+  return value === true || value === 1 || ['1', 'true', 'yes', 'y', 'verified'].includes(String(value || '').trim().toLowerCase());
+}
+
+function normalizeProfile(profile) {
+  if (!profile) return profile;
+  return {
+    ...profile,
+    verified: isTruthyStatus(profile.verified ?? profile.consent_flag ?? profile.consentFlag),
+    otp_pending: isTruthyStatus(profile.otp_pending ?? profile.otpPending),
+  };
+}
+
 export default function CustomerFormModal({ visible, routeId, customer, onClose, onUpdated }) {
+  const { user } = useAuth();
   const [profile, setProfile] = useState(customer || null);
   const [fields, setFields] = useState({});
   const [loading, setLoading] = useState(false);
@@ -42,14 +58,14 @@ export default function CustomerFormModal({ visible, routeId, customer, onClose,
       setLoading(true);
       setMessage('');
       setSaved(false);
-      setOtpRequested(Boolean(customer.otp_pending));
+      setOtpRequested(isTruthyStatus(customer.otp_pending));
       setConsent(false);
       setOtp('');
       return authService.getRouteCustomer(routeId, customer.customer_id);
     })
       .then((response) => {
         if (!active) return;
-        const nextProfile = profileFromResponse(response, customer);
+        const nextProfile = normalizeProfile(profileFromResponse(response, customer));
         setProfile(nextProfile);
         setFields(Object.fromEntries(fieldConfig.map(([key]) => [key, nextProfile?.[key] ?? ''])));
       })
@@ -76,8 +92,8 @@ export default function CustomerFormModal({ visible, routeId, customer, onClose,
     setBusy(true); setMessage('');
     try {
       const response = await authService.updateRouteCustomer(routeId, profile.customer_id, fields);
-      const nextProfile = profileFromResponse(response, { ...profile, ...fields });
-      setProfile(nextProfile); setSaved(true); setOtpRequested(Boolean(nextProfile.otp_pending));
+      const nextProfile = normalizeProfile(profileFromResponse(response, { ...profile, ...fields }));
+      setProfile(nextProfile); setSaved(true); setOtpRequested(isTruthyStatus(nextProfile.otp_pending));
       onUpdated?.(nextProfile);
       setMessage('Customer details saved.');
     } catch (error) {
@@ -100,6 +116,7 @@ export default function CustomerFormModal({ visible, routeId, customer, onClose,
     setBusy(true); setMessage('');
     try {
       await authService.verifyRouteCustomerConsentOtp(routeId, profile.customer_id, otp.trim());
+      void recordGpsEvent('verification', user, profile.customer_id);
       const nextProfile = { ...profile, verified: true, verified_on: new Date().toISOString() };
       setProfile(nextProfile); onUpdated?.(nextProfile); setMessage('Customer consent verified.');
     } catch (error) {

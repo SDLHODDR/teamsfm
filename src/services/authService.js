@@ -175,6 +175,15 @@ export const authService = {
     return request('/api/v1/expenses', {}, token);
   },
 
+  async saveExpense(expense) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/expenses', {
+      method: 'POST',
+      body: JSON.stringify(expense),
+    }, token);
+  },
+
   async getPriceList() {
     const token = await readValidToken();
     if (!token) return null;
@@ -185,6 +194,30 @@ export const authService = {
     const token = await readValidToken();
     if (!token) return null;
     return request('/api/v1/routes', {}, token);
+  },
+
+  async saveGpsEvent(event, signal) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/gps/location-events', { method: 'POST', body: JSON.stringify(event), signal }, token, true);
+  },
+
+  async getGpsOverview(employeeId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/gps/employees/${encodeURIComponent(employeeId)}/overview`, {}, token);
+  },
+
+  async getPendingGpsRefreshRequests(signal) {
+    const token = await readValidToken();
+    if (!token || signal?.aborted) return null;
+    return request('/api/v1/gps/location-requests', { signal }, token, true);
+  },
+
+  async requestGpsRefresh(employeeId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/gps/location-requests', { method: 'POST', body: JSON.stringify({ employee_id: employeeId }) }, token);
   },
 
   async getRouteCustomers(routeId) {
@@ -252,6 +285,60 @@ export const authService = {
     const token = await readValidToken();
     if (!token) return null;
     return request('/api/v1/tour-plans/submit', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async getDayPlan(date) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/day-plans?date=${encodeURIComponent(date)}`, {}, token);
+  },
+
+  async getDayPlanOptions(date) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/day-plans/options?date=${encodeURIComponent(date)}`, {}, token);
+  },
+
+  async getDayPlanRouteCustomers(dayPlanId, routeId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/day-plans/${encodeURIComponent(dayPlanId)}/routes/${encodeURIComponent(routeId)}/customers`, {}, token);
+  },
+
+  async saveDayPlanDraft(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/day-plans/draft', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async submitDayPlan(dayPlanId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/day-plans/submit', { method: 'POST', body: JSON.stringify({ day_plan_id: dayPlanId }) }, token);
+  },
+
+  async getNonFieldActivityOptions() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/non-field-activities/options', {}, token);
+  },
+
+  async getNonFieldActivities() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/non-field-activities', {}, token);
+  },
+
+  async saveNonFieldActivity(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/non-field-activities', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async saveDayPlanOpenRequest(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/day-plans/open-requests', { method: 'POST', body: JSON.stringify(body) }, token);
   },
 
   async getLeaves(month) {

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { colors, spacing } from '../theme';
 import UiIcon from './UiIcon';
 
-export default function NavigationItem({ item, active, compact, onPress }) {
+export default function NavigationItem({ item, active, compact, iconOnly = false, onPress }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -12,7 +12,7 @@ export default function NavigationItem({ item, active, compact, onPress }) {
       style={[styles.item, compact && styles.compact, active && styles.active]}
     >
       <UiIcon name={item.icon} color={active ? colors.white : colors.muted} size={compact ? 19 : 21} />
-      <Text style={[styles.label, active && styles.activeText]} numberOfLines={1}>{item.label}</Text>
+      {!iconOnly ? <Text style={[styles.label, active && styles.activeText]} numberOfLines={1}>{item.label}</Text> : null}
     </Pressable>
   );
 }

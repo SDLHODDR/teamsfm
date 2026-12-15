@@ -49,6 +49,21 @@ if ($command -in @('build apk', 'apk build', 'run apk build', 'build debug apk',
 }
 
 if ($buildVariants.Count -gt 0) {
+  $localEnvPath = Join-Path $PSScriptRoot '.env.local'
+  if (-not (Test-Path -LiteralPath $localEnvPath)) {
+    Write-Error "Local environment file was not found at $localEnvPath."
+    exit 1
+  }
+
+  $apiEnvLine = Get-Content -LiteralPath $localEnvPath | Where-Object { $_ -match '^\s*EXPO_PUBLIC_API_BASE_URL\s*=' } | Select-Object -First 1
+  if (-not $apiEnvLine) {
+    Write-Error "EXPO_PUBLIC_API_BASE_URL is missing from $localEnvPath."
+    exit 1
+  }
+
+  $env:APP_ENV = 'debug'
+  $env:EXPO_PUBLIC_API_BASE_URL = ($apiEnvLine -replace '^\s*EXPO_PUBLIC_API_BASE_URL\s*=\s*', '').Trim().Trim('"').Trim("'")
+  Write-Host "Using API base URL: $env:EXPO_PUBLIC_API_BASE_URL" -ForegroundColor Green
   Write-Host 'Regenerating the Android project...' -ForegroundColor Cyan
   & npx.cmd expo prebuild --platform android
   if ($LASTEXITCODE -ne 0) {

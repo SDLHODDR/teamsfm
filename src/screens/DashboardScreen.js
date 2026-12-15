@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import DashboardHeader from '../components/DashboardHeader';
-import { DashboardAdditionalActions, DashboardStatus, Insights, LeaderboardV2, QuickActions, ReportingStatus, TodayTourPlan, TopCounts } from '../components/dashboard/DashboardSections';
+import { DashboardAdditionalActions, Insights, LeaderboardV2, QuickActions, ReportingStatus, TodayTourPlan, TopCounts } from '../components/dashboard/DashboardSections';
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
@@ -153,8 +153,10 @@ export default function DashboardScreen() {
   return <View style={[styles.screen, wide && styles.wideScreen]}>{[
     <DashboardHeader
       key="dashboard-header"
-      compact={!wide}
-      sidebarLayout={wide}
+      compact={!isLandscape}
+      phone={phone}
+      tabletPortrait={isTablet && !isLandscape}
+      sidebarLayout={isLandscape}
       employeeName={getEmployeeName(employeeContext)}
       employeeArea={getEmployeeArea(employeeContext)}
       employeeDetails={getEmployeeDetails(employeeContext)}
@@ -170,9 +172,8 @@ export default function DashboardScreen() {
       <View style={[styles.insightsColumn, wide && styles.wideInsights]}><Insights phone={phone} tourPlan={tourPlan} pobSob={pobSob} expenses={expenses} loading={dashboardLoading} /></View>
     </View>,
     <ReportingStatus key="dashboard-reporting" dashboard={dashboard} loading={dashboardLoading} setActiveRoute={setActiveRoute} />,
-    <QuickActions key="dashboard-quick-actions" setActiveRoute={setActiveRoute} compact={!wide} dashboard={dashboard} />,
+    <QuickActions key="dashboard-quick-actions" setActiveRoute={setActiveRoute} compact={!wide} phone={phone} dashboard={dashboard} />,
     <DashboardAdditionalActions key="dashboard-additional-actions" setActiveRoute={setActiveRoute} compact={!wide} dashboard={dashboard} />,
-    <DashboardStatus key="dashboard-status" signOut={signOut} compact={!wide} />,
   ]}</View>;
 }
 

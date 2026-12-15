@@ -4,14 +4,17 @@ import { colors, spacing } from '../theme';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import SidebarNavigation from './SidebarNavigation';
 import BottomNavigation from './BottomNavigation';
+import { DashboardStatus } from './dashboard/DashboardSections';
+import { useAuth } from '../context/AuthContext';
 
 export default function AppShell({ children }) {
-  const { isTablet, isLandscape } = useResponsiveLayout();
-  const compact = !isTablet || !isLandscape;
+  const { isLandscape } = useResponsiveLayout();
+  const compact = !isLandscape;
+  const { signOut } = useAuth();
 
   return <View style={[styles.safe, Platform.OS === 'ios' ? styles.iosInset : null]}><StatusBar barStyle="light-content" backgroundColor={colors.navy} /><View style={styles.container}>
     {!compact ? <SidebarNavigation /> : null}
-    <View style={styles.content}><ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>{children}</ScrollView></View>
+    <View style={styles.content}><ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>{children}<DashboardStatus signOut={signOut} compact={compact} /></ScrollView></View>
     {compact ? <BottomNavigation /> : null}
   </View></View>;
 }
