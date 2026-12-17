@@ -48,12 +48,12 @@ export default function ProfileMenu({ user, onLogout, compact = false }) {
 }
 
 const styles = StyleSheet.create({
-  profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: 180 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: 180, minWidth: 0, flexShrink: 1 },
   compactProfile: { flexShrink: 0 },
   avatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green, borderWidth: 2, borderColor: colors.white, overflow: 'hidden' },
   avatarImage: { width: '100%', height: '100%' },
-  profileName: { maxWidth: 128, color: colors.white, fontWeight: '700', fontSize: 13 },
-  profileRole: { color: '#B5CDD5', fontSize: 10, marginTop: 2 },
+  profileName: { maxWidth: 128, minWidth: 0, flexShrink: 1, color: colors.white, fontWeight: '700', fontSize: 13 },
+  profileRole: { maxWidth: 128, minWidth: 0, flexShrink: 1, color: '#B5CDD5', fontSize: 10, marginTop: 2 },
   menu: { position: 'absolute', top: 48, right: 0, width: 150, padding: spacing.sm, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8, zIndex: 20 },
   menuTitle: { color: colors.muted, fontSize: 11, padding: spacing.sm },
   menuButton: { borderRadius: 8, padding: spacing.sm, backgroundColor: colors.blueLight },

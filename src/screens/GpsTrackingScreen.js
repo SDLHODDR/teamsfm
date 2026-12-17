@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 import { colors, spacing } from '../theme';
 
-const MANAGER_IDS = ['00575', '01803'];
+const MANAGER_IDS = ['00575', '01803', '8083'];
 const INDIA_REGION = { latitude: 20.5937, longitude: 78.9629, latitudeDelta: 15, longitudeDelta: 15 };
 
 function coordinate(value) {
@@ -26,30 +26,27 @@ function eventLabel(event) {
     logout: 'Logout location',
     visit: 'Customer visit',
     scheduled: 'Scheduled location',
-    manual_refresh: 'Manager-requested location',
-    day_plan_view: 'Day plan opened',
-    day_plan_checklist: 'Day plan checklist opened',
-    verification: 'Customer verified',
-    field_work: 'Field reporting submitted',
-    non_field_work: 'Non-field reporting submitted',
-    pob_sob: 'POB/SOB order placed',
+    periodic: 'Periodic sync location',
+    on_demand: 'Current location requested by manager',
   };
   return labels[event?.event_type] || 'Latest location';
 }
 
 export default function GpsTrackingScreen() {
   const { user } = useAuth();
-  const managerId = String(user?.login_id || user?.loginId || user?.emp_code || user?.employee_code || user?.emp_id || user?.employee_id || '').trim().padStart(5, '0');
+  const managerId = String(user?.login_id || user?.loginId || user?.emp_code || user?.employee_code || user?.emp_id || user?.employee_id || '').trim();
   const [employeeId, setEmployeeId] = useState('');
   const [overview, setOverview] = useState(null);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
-  const latest = coordinate(overview?.latest_location || overview?.latest || overview?.location);
-  const login = coordinate(overview?.login_location || overview?.login);
+  const latestEvent = overview?.latest_location || overview?.latest || overview?.location;
+  const loginEvent = overview?.login_location || overview?.login;
+  const latest = coordinate(latestEvent);
+  const login = coordinate(loginEvent);
   const events = useMemo(() => (Array.isArray(overview?.events) ? overview.events : Array.isArray(overview?.locations) ? overview.locations : []), [overview]);
-  const visits = Array.isArray(overview?.visits) ? overview.visits : events.filter((event) => event.event_type === 'visit');
+  const visits = events.filter((event) => event.event_type === 'visit');
   const path = useMemo(() => events.map(eventCoordinate).filter(Boolean), [events]);
   const region = latest || login || path[0] || INDIA_REGION;
   const canTrack = MANAGER_IDS.includes(managerId);
@@ -94,9 +91,9 @@ export default function GpsTrackingScreen() {
     {status === 'ready' ? <View style={styles.content}>
       <View style={styles.mapPanel}><MapView provider={PROVIDER_GOOGLE} style={styles.map} region={{ ...region, latitudeDelta: 0.08, longitudeDelta: 0.08 }} loadingEnabled>
         {path.length > 1 ? <Polyline coordinates={path} strokeColor={colors.blue} strokeWidth={4} /> : null}
-        {login ? <Marker coordinate={login} pinColor={colors.green}><Callout><Text style={styles.callout}>Login location</Text></Callout></Marker> : null}
-        {latest ? <Marker coordinate={latest} pinColor={colors.blue}><Callout><Text style={styles.callout}>Latest location</Text></Callout></Marker> : null}
-        {visits.map((visit, index) => { const point = eventCoordinate(visit); return point ? <Marker key={`${visit.id || visit.customer_id || index}`} coordinate={point} pinColor="#E39A35"><Callout><Text style={styles.callout}>{visit.customer_name || `Customer ${visit.customer_id || ''}`}</Text></Callout></Marker> : null; })}
+        {events.map((event, index) => { const point = eventCoordinate(event); if (!point || event.event_code === 'L' || (latestEvent && event.id === latestEvent.id)) return null; const pinColor = event.event_code === 'P' ? '#E39A35' : '#D64545'; return <Marker key={`${event.id || event.captured_at || index}`} coordinate={point} pinColor={pinColor}><Callout><Text style={styles.callout}>{eventLabel(event)}</Text><Text>{event.captured_at || ''}</Text></Callout></Marker>; })}
+        {login ? <Marker coordinate={login} pinColor={colors.green}><Callout><Text style={styles.callout}>Login location</Text><Text>{login.captured_at || ''}</Text></Callout></Marker> : null}
+        {latest ? <Marker coordinate={latest} pinColor={colors.blue}><Callout><Text style={styles.callout}>Current/latest location</Text><Text>{latest.captured_at || ''}</Text></Callout></Marker> : null}
       </MapView></View>
       <View style={styles.details}><Text style={styles.title}>{overview?.employee?.name || overview?.employee?.employee_name || `Employee ${employeeId}`}</Text><Text style={styles.subtitle}>Employee ID: {overview?.employee?.employee_id || employeeId}</Text>{latest || login ? <Text style={styles.meta}>{eventLabel(overview?.latest_location || overview?.latest || overview?.location)} · {overview?.latest_location?.captured_at || overview?.latest?.captured_at || overview?.location?.captured_at || 'time unavailable'}</Text> : null}<Text style={styles.summary}>{events.length} location event{events.length === 1 ? '' : 's'} · {visits.length} visit pin{visits.length === 1 ? '' : 's'}</Text></View>
     </View> : null}

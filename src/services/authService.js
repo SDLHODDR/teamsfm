@@ -5,7 +5,30 @@ const ACCESS_EXPIRES_AT_KEY = 'teamSFM.access_expires_at';
 const REMEMBER_ME_KEY = 'teamSFM.remember_me';
 const REMEMBERED_USERNAME_KEY = 'teamSFM.remembered_username';
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || '').replace(/\/$/, '');
+const API_DEBUG_LOGS = process.env.NODE_ENV !== 'production';
 let unauthorizedHandler = null;
+
+function redactApiValue(value, key = '') {
+  if (/password|token|authorization|secret/i.test(key)) return '[REDACTED]';
+  if (Array.isArray(value)) return value.map((item) => redactApiValue(item));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([entryKey, entryValue]) => [entryKey, redactApiValue(entryValue, entryKey)]));
+  return value;
+}
+
+function parseRequestPayload(options) {
+  if (!options?.body) return null;
+  try { return redactApiValue(JSON.parse(options.body)); } catch { return '[NON_JSON_BODY]'; }
+}
+
+function logApiRequest(details) {
+  if (API_DEBUG_LOGS) console.log('[API REQUEST]', details);
+}
+
+function logApiResponse(details) {
+  if (API_DEBUG_LOGS) console.log('[API RESPONSE]', details);
+}
+
+if (API_DEBUG_LOGS) console.log('[API CONFIG]', { apiBaseUrl: API_BASE_URL || '[MISSING]' });
 
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
@@ -25,26 +48,41 @@ async function request(path, options = {}, token, suppressUnauthorized = false) 
   const normalizedPath = API_BASE_URL.endsWith('/api') && path.startsWith('/api/')
     ? path.slice('/api'.length)
     : path;
-  const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
-  });
+  const requestUrl = `${API_BASE_URL}${normalizedPath}`;
+  const method = options.method || 'GET';
+  logApiRequest({ requestUrl, method, payload: parseRequestPayload(options) });
 
-  let payload;
+  let response;
   try {
-    payload = await response.json();
+    response = await fetch(requestUrl, {
+      ...options,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
+      },
+    });
+  } catch (networkError) {
+    logApiResponse({ requestUrl, method, responseCode: null, response: null, error: networkError.message || String(networkError) });
+    throw networkError;
+  }
+
+  const responseText = await response.text();
+  let payload = responseText;
+  try {
+    payload = responseText ? JSON.parse(responseText) : null;
   } catch {
+    logApiResponse({ requestUrl, method, responseCode: response.status, response: responseText });
     throw new Error('The API returned an invalid response.');
   }
+  logApiResponse({ requestUrl, method, responseCode: response.status, response: redactApiValue(payload) });
 
   if (!response.ok) {
     const error = new Error(payload?.message || 'The API request failed.');
     error.status = response.status;
+    error.code = payload?.error?.code || payload?.code || null;
+    error.apiResponse = payload;
     if (response.status === 401 && !suppressUnauthorized) {
       await clearSession();
       unauthorizedHandler?.();
@@ -184,6 +222,15 @@ export const authService = {
     }, token);
   },
 
+  async submitMonthlyExpense(monthlyExpenseId, month) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/expenses/monthly-authorization', {
+      method: 'POST',
+      body: JSON.stringify({ monthly_expense_id: monthlyExpenseId, month }),
+    }, token);
+  },
+
   async getPriceList() {
     const token = await readValidToken();
     if (!token) return null;
@@ -206,6 +253,12 @@ export const authService = {
     const token = await readValidToken();
     if (!token) return null;
     return request(`/api/v1/gps/employees/${encodeURIComponent(employeeId)}/overview`, {}, token);
+  },
+
+  async getGpsConfig() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/gps/config', {}, token);
   },
 
   async getPendingGpsRefreshRequests(signal) {
@@ -388,6 +441,24 @@ export const authService = {
     const token = await readValidToken();
     if (!token) return null;
     return request('/api/v1/asp-campaign/orders', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async getOvdCampaignOrders() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/ovd-campaign', {}, token);
+  },
+
+  async getOvdCampaignOptions() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/ovd-campaign/options', {}, token);
+  },
+
+  async saveOvdCampaignOrder(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/ovd-campaign/orders', { method: 'POST', body: JSON.stringify(body) }, token);
   },
 
   async getTodayTourPlan(date = new Date()) {

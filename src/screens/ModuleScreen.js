@@ -6,7 +6,7 @@ import SectionHeader from '../components/SectionHeader';
 import PriceListScreen from './PriceListScreen';
 import RouteListScreen from './RouteListScreen';
 import GpsTrackingScreen from './GpsTrackingScreen';
-import { AspCampaignScreen, ExpensesScreen, FieldWorkScreen, LeaveScreen, NonFieldActivityScreen, NonReportingScreen, PobSobScreen, ReportsScreen, TourPlansScreen } from './OperationsScreen';
+import { AspCampaignScreen, ExpensesScreen, FieldWorkScreen, LeaveScreen, NonFieldActivityScreen, NonReportingScreen, OvdCampaignScreen, PobSobScreen, ReportsScreen, TourPlansScreen } from './OperationsScreen';
 import { colors, spacing } from '../theme';
 
 const moduleContent = {
@@ -109,6 +109,7 @@ export default function ModuleScreen({ moduleKey }) {
   if (moduleKey === 'leaves') return <LeaveScreen />;
   if (moduleKey === 'reports') return <ReportsScreen />;
   if (moduleKey === 'asp-campaign') return <AspCampaignScreen />;
+  if (moduleKey === 'ovd-campaign') return <OvdCampaignScreen />;
   if (moduleKey === 'orders') return <PobSobScreen />;
   const content = moduleContent[moduleKey] || moduleContent['day-plans'];
 

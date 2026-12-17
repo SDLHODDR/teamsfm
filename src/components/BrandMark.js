@@ -16,8 +16,8 @@ export default function BrandMark({ inverse = false, compact = false, header = f
 
 const styles = StyleSheet.create({
   frame: { width: 150, height: 74, overflow: 'hidden', backgroundColor: 'transparent', borderRadius: 8 },
-  compactFrame: { width: 112, height: 48 },
-  compact: { width: 112, height: 48 },
+  compactFrame: { width: 88, height: 42 },
+  compact: { width: 88, height: 42 },
   largeFrame: { width: 150, height: 64 },
   large: { width: 150, height: 64 },
   logo: { width: '100%', height: '100%', transform: [{ scale: 1.08 }] },

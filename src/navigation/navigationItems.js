@@ -8,5 +8,6 @@ export const navigationItems = [
   { key: 'leaves', label: 'Leave', icon: 'calendar' },
   { key: 'reports', label: 'Monthly Report', icon: 'receipt' },
   { key: 'asp-campaign', label: 'ASP Sanjevani', icon: 'receipt' },
+  { key: 'ovd-campaign', label: '1226 OVD', icon: 'receipt' },
   { key: 'orders', label: 'POB / SOB', icon: 'cart' },
 ];

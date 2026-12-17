@@ -19,4 +19,4 @@ export default function AppShell({ children }) {
   </View></View>;
 }
 
-const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: colors.canvas }, iosInset: { paddingTop: 44 }, container: { flex: 1, flexDirection: 'row' }, content: { flex: 1 }, scroll: { flexGrow: 1, padding: spacing.lg, paddingBottom: 96, maxWidth: 1440, width: '100%', alignSelf: 'center' } });
+const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: colors.canvas }, iosInset: { paddingTop: 44 }, container: { flex: 1, flexDirection: 'row' }, content: { flex: 1 }, scroll: { flexGrow: 1, padding: spacing.lg, paddingBottom: 72, maxWidth: 1440, width: '100%', alignSelf: 'center' } });

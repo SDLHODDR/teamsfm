@@ -18,8 +18,8 @@ const sidebarItems = [
 export default function SidebarNavigation() {
   const { activeRoute, setActiveRoute } = useAppContext();
   const { user } = useAuth();
-  const employeeId = String(user?.login_id || user?.loginId || user?.emp_code || user?.employee_code || user?.emp_id || user?.employee_id || '').trim().padStart(5, '0');
-  const canTrack = ['00575', '01803'].includes(employeeId);
+  const employeeId = String(user?.login_id || user?.loginId || user?.emp_code || user?.employee_code || user?.emp_id || user?.employee_id || '').trim();
+  const canTrack = ['00575', '01803', '8083'].includes(employeeId);
 
   return <View style={styles.sidebar}>
     <View style={styles.brand}><BrandMark inverse /><Text style={styles.caption}>Field Sales Application</Text></View>

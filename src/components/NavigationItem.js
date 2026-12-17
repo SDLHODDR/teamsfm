@@ -19,7 +19,7 @@ export default function NavigationItem({ item, active, compact, iconOnly = false
 
 const styles = StyleSheet.create({
   item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: 12, marginBottom: spacing.xs },
-  compact: { flex: 1, flexDirection: 'column', gap: 2, minHeight: 56, paddingHorizontal: spacing.xs, paddingVertical: spacing.xs, marginBottom: 0 },
+  compact: { flex: 1, flexDirection: 'column', gap: 1, minHeight: 52, paddingHorizontal: spacing.xs, paddingVertical: 2, marginBottom: 0 },
   active: { backgroundColor: colors.green },
   icon: { width: 24, color: colors.muted, fontSize: 20, textAlign: 'center' },
   label: { color: colors.muted, fontSize: 14, fontWeight: '600' },

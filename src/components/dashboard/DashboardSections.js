@@ -10,10 +10,13 @@ const quickActions = [
   ['Non-field Work', 'Log non-field work', 'layers', 'non-field-work', 'reporting', 'purple'],
   ['Expense', 'Submit expense', 'receipt', 'expenses', '', 'orange'],
 ];
-const campaignActions = [['Campaign', 'ASP Sanjevani', 'target', 'asp-campaign', '', 'yellow']];
+const campaignActions = [
+  ['Campaign', 'ASP Sanjevani', 'target', 'asp-campaign', '', 'yellow'],
+  ['Campaign', '1226 OVD', 'target', 'ovd-campaign', '', 'yellow'],
+];
 const employeeActions = [['Leaves', 'Employee Services', 'calendar', 'leaves', '', 'navy']];
 const reportActions = [['Reports', 'Monthly Reports', 'chart', 'reports', '', 'cyan']];
-const additionalActions = [campaignActions[0], employeeActions[0], reportActions[0]];
+const additionalActions = [...campaignActions, employeeActions[0], reportActions[0]];
 
 function amount(value) {
   const numeric = Number(value);
