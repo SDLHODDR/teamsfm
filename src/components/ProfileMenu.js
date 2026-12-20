@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../theme';
 import UiIcon from './UiIcon';
 
@@ -39,11 +39,13 @@ export default function ProfileMenu({ user, onLogout, compact = false }) {
       <View style={styles.avatar}>{profilePhoto && failedPhoto !== profilePhoto ? <Image source={{ uri: profilePhoto }} onError={() => setFailedPhoto(profilePhoto)} style={styles.avatarImage} /> : <UiIcon name="user" color={colors.white} size={18} />}</View>
       {!compact ? <View><Text style={styles.profileName} numberOfLines={1}>{profileName}</Text><Text style={styles.profileRole} numberOfLines={1}>{profileRole}</Text></View> : null}
     </Pressable>
-    {menuVisible ? <View style={styles.menu}>
-      <Text style={styles.menuTitle}>Account</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => setMenuVisible(false)} style={styles.menuButton}><Text style={styles.menuButtonText}>Profile</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Log out" onPress={onLogout} style={[styles.menuButton, styles.logoutButton]}><Text style={[styles.menuButtonText, styles.logoutText]}>Logout</Text></Pressable>
-    </View> : null}
+    <Modal transparent visible={menuVisible} animationType="fade" onRequestClose={() => setMenuVisible(false)}>
+      <View style={styles.menuOverlay}><Pressable accessibilityLabel="Close profile menu" onPress={() => setMenuVisible(false)} style={styles.menuBackdrop} /><View style={styles.menu}>
+        <Text style={styles.menuTitle}>Account</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => setMenuVisible(false)} style={styles.menuButton}><Text style={styles.menuButtonText}>Profile</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Log out" onPress={onLogout} style={[styles.menuButton, styles.logoutButton]}><Text style={[styles.menuButtonText, styles.logoutText]}>Logout</Text></Pressable>
+      </View></View>
+    </Modal>
   </>;
 }
 
@@ -54,7 +56,7 @@ const styles = StyleSheet.create({
   avatarImage: { width: '100%', height: '100%' },
   profileName: { maxWidth: 128, minWidth: 0, flexShrink: 1, color: colors.white, fontWeight: '700', fontSize: 13 },
   profileRole: { maxWidth: 128, minWidth: 0, flexShrink: 1, color: '#B5CDD5', fontSize: 10, marginTop: 2 },
-  menu: { position: 'absolute', top: 48, right: 0, width: 150, padding: spacing.sm, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8, zIndex: 20 },
+  menuOverlay: { flex: 1, alignItems: 'flex-end' }, menuBackdrop: { ...StyleSheet.absoluteFillObject }, menu: { width: 150, marginTop: 82, marginRight: spacing.md, padding: spacing.sm, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   menuTitle: { color: colors.muted, fontSize: 11, padding: spacing.sm },
   menuButton: { borderRadius: 8, padding: spacing.sm, backgroundColor: colors.blueLight },
   logoutButton: { marginTop: spacing.xs, backgroundColor: '#FDEEEE' },

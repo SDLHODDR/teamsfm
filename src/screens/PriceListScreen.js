@@ -57,7 +57,6 @@ export default function PriceListScreen() {
   const [query, setQueryState] = useState('');
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
-  const [page, setPage] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -66,11 +65,8 @@ export default function PriceListScreen() {
   }, []);
 
   const filteredProducts = useMemo(() => data.products.filter((product) => (activeCategory === 'all' || product.category === activeCategory) && product.name.toLowerCase().includes(query.trim().toLowerCase())), [activeCategory, data.products, query]);
-  const pageSize = isTablet ? 12 : 6;
-  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
-  const safePage = Math.min(page, pageCount - 1);
-  const setQuery = (value) => { setQueryState(value); setPage(0); };
-  const visibleProducts = filteredProducts.slice(safePage * pageSize, (safePage + 1) * pageSize);
+  const setQuery = (value) => setQueryState(value);
+  const visibleProducts = filteredProducts;
   const activeLabel = data.categories.find((category) => category.id === activeCategory)?.label || 'Products';
 
   return <View>

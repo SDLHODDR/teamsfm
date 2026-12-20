@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import DashboardHeader from '../components/DashboardHeader';
-import { DashboardAdditionalActions, Insights, LeaderboardV2, QuickActions, ReportingStatus, TodayTourPlan, TopCounts } from '../components/dashboard/DashboardSections';
+import { DashboardAdditionalActions, InsightsModern, LeaderboardV2, QuickActions, ReportingStatus, TodayTourPlan, TopCounts } from '../components/dashboard/DashboardSections';
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
@@ -19,6 +19,11 @@ function getDashboardMonthDate() {
 
 function getDashboardMonth(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getPreviousLeaderboardMonth(date = new Date()) {
+  const previous = new Date(date.getFullYear(), date.getMonth() - 1, 1);
+  return `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, '0')}`;
 }
 
 function firstValue(source, keys) {
@@ -93,8 +98,8 @@ export default function DashboardScreen() {
   const [expenses, setExpenses] = useState(null);
   const [leaderboard, setLeaderboard] = useState({ rows: [], loading: true });
   const [leaderboardScope, setLeaderboardScope] = useState('geo');
-  const [leaderboardPeriod, setLeaderboardPeriod] = useState('yearly');
-  const [leaderboardPeriodValue, setLeaderboardPeriodValue] = useState(String(new Date().getFullYear()));
+  const [leaderboardPeriod, setLeaderboardPeriod] = useState('monthly');
+  const [leaderboardPeriodValue, setLeaderboardPeriodValue] = useState(() => getPreviousLeaderboardMonth());
   const { setActiveRoute } = useAppContext();
   const { isTablet, isLandscape } = useResponsiveLayout();
   const wide = isTablet && isLandscape;
@@ -145,8 +150,20 @@ export default function DashboardScreen() {
 
   function handleLeaderboardPeriodChange(nextPeriod) {
     const currentYear = new Date().getFullYear();
-    const nextValue = nextPeriod === 'monthly' ? `${currentYear}-01` : nextPeriod === 'quarterly' ? `${currentYear}-Q1` : String(currentYear);
+    const financialYearStart = new Date().getMonth() >= 3 ? currentYear : currentYear - 1;
+    const nextValue = nextPeriod === 'monthly' ? getPreviousLeaderboardMonth() : nextPeriod === 'cycle' ? `${financialYearStart}-C1` : String(currentYear);
+    setLeaderboard({ rows: [], loading: true, error: false });
     setLeaderboardPeriod(nextPeriod);
+    setLeaderboardPeriodValue(nextValue);
+  }
+
+  function handleLeaderboardScopeChange(nextScope) {
+    setLeaderboard({ rows: [], loading: true, error: false });
+    setLeaderboardScope(nextScope);
+  }
+
+  function handleLeaderboardPeriodValueChange(nextValue) {
+    setLeaderboard({ rows: [], loading: true, error: false });
     setLeaderboardPeriodValue(nextValue);
   }
 
@@ -166,14 +183,14 @@ export default function DashboardScreen() {
       signOut={signOut}
     />,
     <TopCounts key="dashboard-counts" compact={!wide} phone={phone} dashboard={dashboard} tourPlan={tourPlan} pobSob={pobSob} expenses={expenses} loading={dashboardLoading} />,
-    <LeaderboardV2 key="dashboard-leaderboard" data={leaderboard} compact={!wide} scope={leaderboardScope} period={leaderboardPeriod} periodValue={leaderboardPeriodValue} employee={employeeContext} dashboard={dashboard} onScopeChange={setLeaderboardScope} onPeriodChange={handleLeaderboardPeriodChange} onPeriodValueChange={setLeaderboardPeriodValue} />,
+    <LeaderboardV2 key={`dashboard-leaderboard-${leaderboardScope}-${leaderboardPeriod}-${leaderboardPeriodValue}`} data={leaderboard} compact={!wide} scope={leaderboardScope} period={leaderboardPeriod} periodValue={leaderboardPeriodValue} employee={employeeContext} dashboard={dashboard} onScopeChange={handleLeaderboardScopeChange} onPeriodChange={handleLeaderboardPeriodChange} onPeriodValueChange={handleLeaderboardPeriodValueChange} />,
     <View key={wide ? 'dashboard-wide' : 'dashboard-stacked'} style={[styles.middleLayout, wide && styles.wideMiddleLayout]}>
       <TodayTourPlan compact={!wide && !isTablet} phone={phone} tourPlan={tourPlan} loading={tourPlanLoading} error={tourPlanError} onCustomerUpdated={updateTourCustomer} />
-      <View style={[styles.insightsColumn, wide && styles.wideInsights]}><Insights phone={phone} tourPlan={tourPlan} pobSob={pobSob} expenses={expenses} loading={dashboardLoading} /></View>
+      <View style={[styles.insightsColumn, wide && styles.wideInsights]}><InsightsModern phone={phone} tourPlan={tourPlan} pobSob={pobSob} expenses={expenses} loading={dashboardLoading} /></View>
     </View>,
     <ReportingStatus key="dashboard-reporting" dashboard={dashboard} loading={dashboardLoading} setActiveRoute={setActiveRoute} />,
     <QuickActions key="dashboard-quick-actions" setActiveRoute={setActiveRoute} compact={!wide} phone={phone} dashboard={dashboard} />,
-    <DashboardAdditionalActions key="dashboard-additional-actions" setActiveRoute={setActiveRoute} compact={!wide} dashboard={dashboard} />,
+    <DashboardAdditionalActions key="dashboard-additional-actions" setActiveRoute={setActiveRoute} compact={!wide} dashboard={dashboard} employee={employeeContext} />,
   ]}</View>;
 }
 

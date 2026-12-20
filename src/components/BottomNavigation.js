@@ -29,5 +29,5 @@ export default function BottomNavigation() {
 }
 
 const styles = StyleSheet.create({
-  bottomNav: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xs, paddingVertical: 3, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border },
+  bottomNav: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xs, paddingVertical: 1, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border },
 });

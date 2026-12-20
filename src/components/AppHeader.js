@@ -1,35 +1,56 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../theme';
-import BrandMark from './BrandMark';
-import ProfileMenu from './ProfileMenu';
+import DashboardHeader from './DashboardHeader';
 import { useAuth } from '../context/AuthContext';
-import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import { useAppContext } from '../context/AppContext';
+import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { formatIstDate, getIstGreeting } from '../utils/formatters';
 
-export default function AppHeader({ title, subtitle, showBrand = true, showProfile = true, rightContent = null, mobileCompact = false }) {
-  const { signOut, user } = useAuth();
+function firstValue(source, keys) {
+  for (const key of keys) {
+    const value = source?.[key];
+    if (value !== undefined && value !== null && String(value).trim()) return String(value).trim();
+  }
+  return null;
+}
+
+function employeeName(employee) {
+  return firstValue(employee, ['emp_name', 'employee_name', 'full_name', 'name', 'display_name', 'login_id']) || 'Employee';
+}
+
+function employeeArea(employee) {
+  const geography = employee?.geography || employee?.geo;
+  const area = firstValue(employee, ['geo_name', 'geography_name', 'location_name', 'territory_name', 'hq_label', 'hq_name']) || firstValue(geography, ['geo_name', 'name', 'hq_label', 'hq_name']);
+  if (!area) return 'PSR';
+  return area.toLowerCase().startsWith('psr') ? area : `PSR - ${area}`;
+}
+
+function employeeDetails(employee) {
+  const geography = employee?.geography || employee?.geo;
+  return [
+    firstValue(employee, ['emp_code', 'employee_code', 'empCode']) && `Employee Code: ${firstValue(employee, ['emp_code', 'employee_code', 'empCode'])}`,
+    firstValue(employee, ['geo_name', 'geography_name']) || firstValue(geography, ['geo_name', 'name']) ? `GEO: ${firstValue(employee, ['geo_name', 'geography_name']) || firstValue(geography, ['geo_name', 'name'])}` : null,
+    firstValue(employee, ['division_name', 'division']) && `Division: ${firstValue(employee, ['division_name', 'division'])}`,
+    firstValue(employee, ['hq_label', 'hq_name']) || firstValue(geography, ['hq_label', 'hq_name']) ? `HQ: ${firstValue(employee, ['hq_label', 'hq_name']) || firstValue(geography, ['hq_label', 'hq_name'])}` : null,
+  ].filter(Boolean);
+}
+
+export default function AppHeader({ title, subtitle }) {
+  const { signOut, employeeContext } = useAuth();
   const { activeRoute, setActiveRoute } = useAppContext();
-  const { isLandscape } = useResponsiveLayout();
-  const showHeaderBrand = showBrand && !isLandscape;
+  const { isTablet, isLandscape } = useResponsiveLayout();
+  const phone = !isTablet;
   const showBack = activeRoute !== 'dashboard';
-
-  return (
-    <View style={[styles.header, mobileCompact && styles.mobileHeader]}>
-      <View style={[styles.identity, mobileCompact && styles.mobileIdentity]}>{showBack ? <Pressable accessibilityRole="button" accessibilityLabel="Go back to Dashboard" onPress={() => setActiveRoute('dashboard')} style={styles.backButton}><Text style={styles.backText}>‹</Text></Pressable> : null}{showHeaderBrand ? <><BrandMark inverse compact={mobileCompact} header /><View style={styles.divider} /></> : null}<View style={mobileCompact && styles.mobileTitleCopy}><Text style={styles.title}>{title}</Text>{subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}</View></View>
-      {rightContent}
-      {showProfile ? <ProfileMenu user={user} onLogout={signOut} /> : null}
-    </View>
-  );
+  return <View style={styles.container}><View style={styles.headerWrap}><DashboardHeader compact={!isLandscape} phone={phone} tabletPortrait={isTablet && !isLandscape} sidebarLayout={isLandscape} employeeName={employeeName(employeeContext)} employeeArea={employeeArea(employeeContext)} employeeDetails={employeeDetails(employeeContext)} greeting={getIstGreeting()} date={formatIstDate()} signOut={signOut} />{showBack ? <Pressable accessibilityRole="button" accessibilityLabel="Go back to Dashboard" onPress={() => setActiveRoute('dashboard')} style={styles.backButton}><Text style={styles.backText}>{'‹'}</Text></Pressable> : null}</View><View style={styles.pageHeading}><Text style={styles.pageTitle}>{title}</Text>{subtitle ? <Text style={styles.pageSubtitle}>{subtitle}</Text> : null}</View></View>;
 }
 
 const styles = StyleSheet.create({
-  header: { position: 'relative', zIndex: 2, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.md, marginBottom: spacing.lg, borderRadius: 18, backgroundColor: colors.navy, gap: spacing.md }, mobileHeader: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, marginBottom: spacing.md, borderRadius: 14 },
-  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  mobileIdentity: { gap: 0 }, mobileTitleCopy: { flex: 1, minWidth: 0 },
-  backButton: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.16)' },
-  backText: { color: colors.white, fontSize: 29, lineHeight: 31, marginTop: -3 },
-  divider: { width: 1, height: 36, backgroundColor: '#5D7E8B' },
-  title: { color: colors.white, fontSize: 22, fontWeight: '800' },
-  subtitle: { color: '#B5CDD5', fontSize: 11, marginTop: 3 },
+  container: { minWidth: 0 },
+  headerWrap: { position: 'relative' },
+  backButton: { position: 'absolute', left: spacing.md, bottom: 31, zIndex: 30, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy, borderWidth: 2, borderColor: colors.white, elevation: 6 },
+  backText: { color: colors.white, fontSize: 26, lineHeight: 28, marginTop: -3 },
+  pageHeading: { marginTop: -spacing.xs, marginBottom: spacing.md, paddingHorizontal: spacing.xs },
+  pageTitle: { color: colors.navy, fontSize: 20, fontWeight: '900' },
+  pageSubtitle: { color: colors.muted, fontSize: 11, marginTop: 3 },
 });

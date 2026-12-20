@@ -5,6 +5,7 @@ import KpiCard from '../components/KpiCard';
 import SectionHeader from '../components/SectionHeader';
 import PriceListScreen from './PriceListScreen';
 import RouteListScreen from './RouteListScreen';
+import RouteMapScreen from './RouteMapScreen';
 import GpsTrackingScreen from './GpsTrackingScreen';
 import { AspCampaignScreen, ExpensesScreen, FieldWorkScreen, LeaveScreen, NonFieldActivityScreen, NonReportingScreen, OvdCampaignScreen, PobSobScreen, ReportsScreen, TourPlansScreen } from './OperationsScreen';
 import { colors, spacing } from '../theme';
@@ -99,6 +100,7 @@ const moduleContent = {
 export default function ModuleScreen({ moduleKey }) {
   if (moduleKey === 'price-list') return <PriceListScreen />;
   if (moduleKey === 'routes') return <RouteListScreen />;
+  if (moduleKey === 'route-map') return <RouteMapScreen />;
   if (moduleKey === 'gps-tracking') return <GpsTrackingScreen />;
   if (moduleKey === 'tour-plans') return <TourPlansScreen />;
   if (moduleKey === 'day-plans') return <FieldWorkScreen dayPlans />;

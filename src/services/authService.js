@@ -119,6 +119,11 @@ async function clearSession() {
   ]);
 }
 
+async function expireSession() {
+  await clearSession();
+  unauthorizedHandler?.();
+}
+
 async function saveRememberedLogin(username, rememberMe) {
   await SecureStore.setItemAsync(REMEMBER_ME_KEY, String(Boolean(rememberMe)));
   if (rememberMe) await SecureStore.setItemAsync(REMEMBERED_USERNAME_KEY, username.trim());
@@ -132,7 +137,7 @@ async function readValidToken() {
   ]);
 
   if (!token || !expiresAt || Date.now() >= Number(expiresAt)) {
-    await clearSession();
+    await expireSession();
     return null;
   }
 
@@ -156,6 +161,16 @@ function getIstDate(date = new Date()) {
 }
 
 export const authService = {
+  async getSessionExpiry() {
+    const expiresAt = await SecureStore.getItemAsync(ACCESS_EXPIRES_AT_KEY);
+    const value = Number(expiresAt);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  },
+
+  async expireSession() {
+    await expireSession();
+  },
+
   async checkDatabaseHealth() {
     return request('/api/v1/health/db');
   },

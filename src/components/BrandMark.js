@@ -1,14 +1,15 @@
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
-export default function BrandMark({ inverse = false, compact = false, header = false, large = false }) {
-  return <View style={[styles.frame, compact && styles.compactFrame, large && styles.largeFrame]}>
+export default function BrandMark({ inverse = false, compact = false, header = false, large = false, width, height }) {
+  const customSize = width || height ? { width: width || height, height: height || width } : null;
+  return <View style={[styles.frame, compact && styles.compactFrame, large && styles.largeFrame, customSize]}>
     <Image
       source={inverse || header
         ? require('../../assets/teamSFM-logo-header.png')
         : require('../../assets/teamSFM-logo-color-transparent.png')}
       resizeMode="contain"
-      style={[styles.logo, compact && styles.compact, large && styles.large]}
+      style={[styles.logo, compact && styles.compact, large && styles.large, customSize]}
       accessibilityLabel="teamSFM logo"
     />
   </View>;

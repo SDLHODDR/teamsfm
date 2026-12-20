@@ -39,6 +39,29 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (status !== 'authenticated' || !user) return undefined;
+    let active = true;
+    let expiryTimer;
+    authService.getSessionExpiry().then((expiresAt) => {
+      if (!active || !expiresAt) return;
+      const delay = Math.max(0, expiresAt - Date.now());
+      expiryTimer = setTimeout(() => {
+        void authService.expireSession().finally(() => {
+          if (active) {
+            setUser(null);
+            setStatus('unauthenticated');
+            setError(null);
+          }
+        });
+      }, delay);
+    });
+    return () => {
+      active = false;
+      if (expiryTimer) clearTimeout(expiryTimer);
+    };
+  }, [status, user]);
+
+  useEffect(() => {
+    if (status !== 'authenticated' || !user) return undefined;
     let pending;
     let active = true;
     let syncIntervalMinutes = GPS_DEFAULT_INTERVAL_MINUTES;
