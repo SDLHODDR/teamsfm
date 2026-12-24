@@ -4,7 +4,8 @@ const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
   const [activeRoute, setActiveRoute] = useState('dashboard');
-  const value = useMemo(() => ({ activeRoute, setActiveRoute }), [activeRoute]);
+  const [nonReportingDate, setNonReportingDate] = useState(null);
+  const value = useMemo(() => ({ activeRoute, setActiveRoute, nonReportingDate, setNonReportingDate }), [activeRoute, nonReportingDate]);
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 

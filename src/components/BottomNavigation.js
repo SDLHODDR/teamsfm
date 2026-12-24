@@ -22,7 +22,7 @@ export default function BottomNavigation() {
   const { isTablet } = useResponsiveLayout();
   const phone = !isTablet;
   const employeeId = String(user?.login_id || user?.loginId || user?.emp_code || user?.employee_code || user?.emp_id || user?.employee_id || '').trim();
-  const canTrack = ['00575', '01803', '8083'].includes(employeeId);
+  const canTrack = ['00575'].includes(employeeId);
   const items = canTrack ? [...compactNavigation.slice(0, 3), byKey('gps-tracking', 'GPS Tracking'), ...compactNavigation.slice(3)] : compactNavigation;
 
   return <View style={styles.bottomNav}>{items.map((item) => <NavigationItem key={item.key} item={item} compact iconOnly={phone} active={item.key === activeRoute} onPress={() => setActiveRoute(item.key)} />)}</View>;

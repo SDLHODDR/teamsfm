@@ -11,6 +11,11 @@ function employeeCodeFrom(employee) {
   return String(employee?.emp_code || employee?.employee_code || '').trim();
 }
 
+export function isGpsSyncWindow(date = new Date()) {
+  const hour = date.getHours();
+  return hour >= 9 && hour < 21;
+}
+
 export async function getCurrentGpsEvent(eventType, employee, customerId = null, syncIntervalMinutes = null) {
   const permission = await Location.getForegroundPermissionsAsync();
   if (!permission.granted) throw new Error('Location permission is required for GPS tracking.');
@@ -40,12 +45,14 @@ export async function captureAndUploadGpsEvent(eventType, employee, customerId =
 
 export async function captureAndStoreGpsSample(employee) {
   if (!employee) return null;
+  if (!isGpsSyncWindow()) return null;
   const sample = await getCurrentGpsEvent('periodic', employee);
   return saveGpsSample(sample);
 }
 
 export async function syncLatestGpsSample(employee, syncIntervalMinutes) {
   if (!employee) return null;
+  if (!isGpsSyncWindow()) return null;
   const employeeId = employeeIdFrom(employee);
   let sample = await getLatestGpsSample(employeeId);
   if (!sample) sample = await captureAndStoreGpsSample(employee);

@@ -7,7 +7,7 @@ import PriceListScreen from './PriceListScreen';
 import RouteListScreen from './RouteListScreen';
 import RouteMapScreen from './RouteMapScreen';
 import GpsTrackingScreen from './GpsTrackingScreen';
-import { AspCampaignScreen, ExpensesScreen, FieldWorkScreen, LeaveScreen, NonFieldActivityScreen, NonReportingScreen, OvdCampaignScreen, PobSobScreen, ReportsScreen, TourPlansScreen } from './OperationsScreen';
+import { AspCampaignScreen, DelayedReportingScreen, ExpensesScreen, FieldWorkScreen, LeaveScreen, NonFieldActivityScreen, NonReportingScreen, OvdCampaignScreen, PobSobScreen, ReportsScreen, TourPlansScreen } from './OperationsScreen';
 import { colors, spacing } from '../theme';
 
 const moduleContent = {
@@ -107,6 +107,7 @@ export default function ModuleScreen({ moduleKey }) {
   if (moduleKey === 'field-work') return <FieldWorkScreen />;
   if (moduleKey === 'non-field-work') return <NonFieldActivityScreen />;
   if (moduleKey === 'non-reporting') return <NonReportingScreen />;
+  if (moduleKey === 'delayed-reporting') return <DelayedReportingScreen />;
   if (moduleKey === 'expenses') return <ExpensesScreen />;
   if (moduleKey === 'leaves') return <LeaveScreen />;
   if (moduleKey === 'reports') return <ReportsScreen />;

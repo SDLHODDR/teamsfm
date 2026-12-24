@@ -18,6 +18,17 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "demo": {
+      "distribution": "internal",
+      "environment": "production",
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_API_BASE_URL": "https://eportal.sdlindia.com/sfm_mobapp/api/"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     }
   }
 }

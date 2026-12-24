@@ -7,6 +7,16 @@ export default ({ config }) => ({
   plugins: [
     ...(config.plugins ?? []),
     'expo-sqlite',
+    'expo-file-system',
+    'expo-sharing',
+    [
+      'expo-build-properties',
+      {
+        android: {
+          extraProguardRules: '-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class * extends androidx.work.InputMerger { <init>(); }',
+        },
+      },
+    ],
     [
       'expo-location',
       {

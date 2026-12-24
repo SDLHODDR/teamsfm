@@ -58,7 +58,7 @@ async function request(path, options = {}, token, suppressUnauthorized = false) 
       ...options,
       headers: {
         Accept: 'application/json',
-        'Content-Type': 'application/json',
+        ...(typeof FormData !== 'undefined' && options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(options.headers || {}),
       },
@@ -264,10 +264,11 @@ export const authService = {
     return request('/api/v1/gps/location-events', { method: 'POST', body: JSON.stringify(event), signal }, token, true);
   },
 
-  async getGpsOverview(employeeId) {
+  async getGpsOverview(employeeId, date = null) {
     const token = await readValidToken();
     if (!token) return null;
-    return request(`/api/v1/gps/employees/${encodeURIComponent(employeeId)}/overview`, {}, token);
+    const query = date ? `?date=${encodeURIComponent(date)}` : '';
+    return request(`/api/v1/gps/employees/${encodeURIComponent(employeeId)}/overview${query}`, {}, token);
   },
 
   async getGpsConfig() {
@@ -373,6 +374,46 @@ export const authService = {
     return request(`/api/v1/day-plans/${encodeURIComponent(dayPlanId)}/routes/${encodeURIComponent(routeId)}/customers`, {}, token);
   },
 
+  async getDayPlanUnlistedCustomers(dayPlanId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/day-plans/${encodeURIComponent(dayPlanId)}/unlisted-customers`, {}, token);
+  },
+
+  async addDayPlanVisits(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/day-plans/visits', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async deleteDayPlanCustomer(dayPlanId, customerId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/day-plans/${encodeURIComponent(dayPlanId)}/customers/${encodeURIComponent(customerId)}`, { method: 'DELETE' }, token);
+  },
+
+  async addDayPlanUnlistedCustomer(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/day-plans/unlisted-customers', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async getDayPlanCustomerActivity(dayPlanId, params) {
+    const token = await readValidToken();
+    if (!token) return null;
+    const query = Object.entries(params || {})
+      .filter(([, value]) => value !== undefined && value !== null)
+      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+      .join('&');
+    return request(`/api/v1/day-plans/${encodeURIComponent(dayPlanId)}/activities?${query}`, {}, token);
+  },
+
+  async saveDayPlanCustomerActivity(body) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/day-plans/activities', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
   async saveDayPlanDraft(body) {
     const token = await readValidToken();
     if (!token) return null;
@@ -407,6 +448,12 @@ export const authService = {
     const token = await readValidToken();
     if (!token) return null;
     return request('/api/v1/day-plans/open-requests', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async getDayPlanOpenRequests() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/day-plans/open-requests', {}, token);
   },
 
   async getLeaves(month) {
@@ -446,16 +493,36 @@ export const authService = {
     return request('/api/v1/asp-campaign', {}, token);
   },
 
+  async getCampaignAccess() {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request('/api/v1/campaigns/access', {}, token);
+  },
+
   async getAspCampaignOptions() {
     const token = await readValidToken();
     if (!token) return null;
     return request('/api/v1/asp-campaign/options', {}, token);
   },
 
+  async getAspCampaignOrder(orderId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/asp-campaign/orders/${encodeURIComponent(orderId)}`, {}, token);
+  },
+
   async saveAspCampaignOrder(body) {
     const token = await readValidToken();
     if (!token) return null;
     return request('/api/v1/asp-campaign/orders', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async uploadAspCampaignInvoice(orderId, file) {
+    const token = await readValidToken();
+    if (!token) return null;
+    const body = new FormData();
+    body.append('invoice', { uri: file.uri, name: file.name || 'invoice.pdf', type: file.mimeType || 'application/pdf' });
+    return request(`/api/v1/asp-campaign/orders/${encodeURIComponent(orderId)}/invoice`, { method: 'POST', body }, token);
   },
 
   async getOvdCampaignOrders() {
@@ -470,10 +537,24 @@ export const authService = {
     return request('/api/v1/ovd-campaign/options', {}, token);
   },
 
+  async getOvdCampaignOrder(orderId) {
+    const token = await readValidToken();
+    if (!token) return null;
+    return request(`/api/v1/ovd-campaign/orders/${encodeURIComponent(orderId)}`, {}, token);
+  },
+
   async saveOvdCampaignOrder(body) {
     const token = await readValidToken();
     if (!token) return null;
     return request('/api/v1/ovd-campaign/orders', { method: 'POST', body: JSON.stringify(body) }, token);
+  },
+
+  async uploadOvdCampaignInvoice(orderId, file) {
+    const token = await readValidToken();
+    if (!token) return null;
+    const body = new FormData();
+    body.append('invoice', { uri: file.uri, name: file.name || 'invoice.pdf', type: file.mimeType || 'application/pdf' });
+    return request(`/api/v1/ovd-campaign/orders/${encodeURIComponent(orderId)}/invoice`, { method: 'POST', body }, token);
   },
 
   async getTodayTourPlan(date = new Date()) {

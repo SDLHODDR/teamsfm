@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import DashboardHeader from '../components/DashboardHeader';
-import { DashboardAdditionalActions, InsightsModern, LeaderboardV2, QuickActions, ReportingStatus, TodayTourPlan, TopCounts } from '../components/dashboard/DashboardSections';
+import { InsightsModern, LeaderboardV2, QuickActions, ReportingStatus, TodayTourPlan, TopCounts } from '../components/dashboard/DashboardSections';
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
@@ -100,7 +100,7 @@ export default function DashboardScreen() {
   const [leaderboardScope, setLeaderboardScope] = useState('geo');
   const [leaderboardPeriod, setLeaderboardPeriod] = useState('monthly');
   const [leaderboardPeriodValue, setLeaderboardPeriodValue] = useState(() => getPreviousLeaderboardMonth());
-  const { setActiveRoute } = useAppContext();
+  const { setActiveRoute, setNonReportingDate } = useAppContext();
   const { isTablet, isLandscape } = useResponsiveLayout();
   const wide = isTablet && isLandscape;
   const phone = !isTablet;
@@ -188,9 +188,8 @@ export default function DashboardScreen() {
       <TodayTourPlan compact={!wide && !isTablet} phone={phone} tourPlan={tourPlan} loading={tourPlanLoading} error={tourPlanError} onCustomerUpdated={updateTourCustomer} />
       <View style={[styles.insightsColumn, wide && styles.wideInsights]}><InsightsModern phone={phone} tourPlan={tourPlan} pobSob={pobSob} expenses={expenses} loading={dashboardLoading} /></View>
     </View>,
-    <ReportingStatus key="dashboard-reporting" dashboard={dashboard} loading={dashboardLoading} setActiveRoute={setActiveRoute} />,
-    <QuickActions key="dashboard-quick-actions" setActiveRoute={setActiveRoute} compact={!wide} phone={phone} dashboard={dashboard} />,
-    <DashboardAdditionalActions key="dashboard-additional-actions" setActiveRoute={setActiveRoute} compact={!wide} dashboard={dashboard} employee={employeeContext} />,
+    <ReportingStatus key="dashboard-reporting" dashboard={dashboard} loading={dashboardLoading} setActiveRoute={setActiveRoute} setNonReportingDate={setNonReportingDate} />,
+    <QuickActions key="dashboard-quick-actions" setActiveRoute={setActiveRoute} compact={!wide} phone={phone} dashboard={dashboard} employee={employeeContext} />,
   ]}</View>;
 }
 

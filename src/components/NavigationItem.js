@@ -8,6 +8,7 @@ export default function NavigationItem({ item, active, compact, iconOnly = false
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
+      hitSlop={8}
       onPress={onPress}
       style={[styles.item, compact && styles.compact, active && styles.active]}
     >

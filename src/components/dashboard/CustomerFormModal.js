@@ -151,7 +151,7 @@ export default function CustomerFormModal({ visible, routeId, customer, onClose,
     setBusy(true); setMessage('');
     try {
       await authService.verifyRouteCustomerConsentOtp(routeId, profile.customer_id, otp.trim());
-      void recordGpsEvent('verification', user, profile.customer_id);
+      void recordGpsEvent('on_demand', user, profile.customer_id);
       const nextProfile = { ...profile, verified: true, verified_on: new Date().toISOString() };
       setProfile(nextProfile); onUpdated?.(nextProfile); setMessage('Customer consent verified.');
     } catch (error) {

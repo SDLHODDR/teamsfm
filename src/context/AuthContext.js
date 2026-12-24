@@ -5,7 +5,7 @@ import { requestForegroundLocationPermission } from '../services/permissionServi
 import { captureAndStoreGpsSample, captureAndUploadGpsEvent, syncLatestGpsSample } from '../services/gpsService';
 
 const AuthContext = createContext(null);
-const SPLASH_MINIMUM_MS = 1800;
+const SPLASH_MINIMUM_MS = 400;
 const GPS_REQUEST_POLL_INTERVAL_MS = 5 * 60 * 1000;
 const GPS_LOCAL_CAPTURE_INTERVAL_MS = 5 * 60 * 1000;
 const GPS_DEFAULT_INTERVAL_MINUTES = 30;

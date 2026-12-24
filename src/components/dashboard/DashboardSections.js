@@ -5,7 +5,6 @@ import CustomerFormModal from './CustomerFormModal';
 import { colors, spacing } from '../../theme';
 
 const quickActions = [
-  ['Tour Plan', 'Plan visits', 'calendar', 'tour-plans', '', 'teal'],
   ['Field Work', 'Start field work', 'location', 'field-work', 'reporting', 'blue'],
   ['Non-field Work', 'Log non-field work', 'layers', 'non-field-work', 'reporting', 'purple'],
   ['Expense', 'Submit expense', 'receipt', 'expenses', '', 'orange'],
@@ -21,6 +20,10 @@ function campaignActionForEmployee(employee) {
   const divisions = Array.isArray(employee?.divisions) ? employee.divisions : [];
   const hasOvdDivision = divisions.some((division) => Number(division) === 11);
   return hasOvdDivision ? campaignActions[1] : campaignActions[0];
+}
+
+function additionalActionsForEmployee(employee) {
+  return [campaignActionForEmployee(employee), employeeActions[0], reportActions[0]];
 }
 
 function amount(value) {
@@ -171,7 +174,7 @@ export function TodayTourPlan({ compact, phone, tourPlan, loading, error, onCust
   const [statusFilter, setStatusFilter] = useState('All');
   const [showAll, setShowAll] = useState(false);
   const [page, setPage] = useState(0);
-  const [statusSwitchPosition] = useState(() => new Animated.Value(1));
+  const [statusSwitchPosition] = useState(() => new Animated.Value(0));
   const filteredByType = selectedType === 'All' ? customers : customers.filter((customer) => String(customer.customer_type || 'Other').trim() === selectedType);
   const filtered = statusFilter === 'All' ? filteredByType : filteredByType.filter((customer) => isVerifiedCustomer(customer) === (statusFilter === 'Verified'));
   const pageSize = phone ? 5 : 10;
@@ -192,7 +195,7 @@ export function TodayTourPlan({ compact, phone, tourPlan, loading, error, onCust
     setStatusFilter(nextStatus);
     Animated.spring(statusSwitchPosition, { toValue: nextStatus === 'Verified' ? 1 : 0, tension: 145, friction: 18, useNativeDriver: true, isInteraction: false }).start();
   }
-  const statusThumbTravel = statusSwitchPosition.interpolate({ inputRange: [0, 1], outputRange: [3, 55] });
+  const statusThumbTravel = statusSwitchPosition.interpolate({ inputRange: [0, 1], outputRange: [3, phone ? 69 : 81] });
   const isVerifiedSelected = statusFilter === 'Verified';
   if (loading) return <DashboardCardLoader label="Loading today’s tour plan…" />;
   if (error && !tourPlan) return <View style={[styles.panel, styles.tourPanel]}><Text style={styles.emptyState}>{error}</Text></View>;
@@ -245,8 +248,9 @@ function ActionSection({ title, actions, setActiveRoute, compact, phone, dashboa
   })}</View></View>;
 }
 
-export function QuickActions({ setActiveRoute, compact, phone, dashboard }) {
-  return <View style={styles.actionSections}><ActionSection title="Quick Actions" actions={quickActions} setActiveRoute={setActiveRoute} compact={compact} phone={phone} dashboard={dashboard} /></View>;
+export function QuickActions({ setActiveRoute, compact, phone, dashboard, employee }) {
+  const actions = [...quickActions, ...additionalActionsForEmployee(employee)];
+  return <View style={styles.actionSections}><ActionSection title="Quick Actions" actions={actions} setActiveRoute={setActiveRoute} compact={compact} phone={phone} dashboard={dashboard} /></View>;
 }
 
 function reportingCardText(status) {
@@ -256,21 +260,12 @@ function reportingCardText(status) {
   return 'Non-Reporting';
 }
 
-export function ReportingStatus({ dashboard, loading, setActiveRoute }) {
+export function ReportingStatus({ dashboard, loading, setActiveRoute, setNonReportingDate }) {
   if (loading) return <DashboardCardLoader label="Loading reporting status…" />;
   const alerts = reportingAlerts(dashboard);
   if (!dashboard) return <View style={[styles.reportingPanel, styles.reportingUnavailable]}><Text style={styles.reportingTitle}>Reporting Status</Text><Text style={styles.reportingMessage}>Reporting status is unavailable. Field Work and Non-field Work are disabled until it is loaded.</Text></View>;
   if (!alerts.length) return null;
-  return <View style={styles.reportingPanel}><View style={styles.reportingHeader}><View><Text style={styles.reportingTitle}>Reporting Status</Text><Text style={styles.reportingMessage}>Complete the pending reporting activity to unlock Field Work.</Text></View><Text style={styles.reportingCount}>{alerts.length} date{alerts.length === 1 ? '' : 's'}</Text></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reportingCards}>{alerts.map((alert) => { const blocked = isBlockingReportingStatus(alert.status); return <Pressable key={`${alert.status}-${alert.date}`} accessibilityRole="button" accessibilityLabel={`${reportingCardText(alert.status)} ${alert.date}`} onPress={() => setActiveRoute(blocked && normalizeReportingStatus(alert.status) === 'non_reported' ? 'non-reporting' : 'field-work')} style={[styles.reportingCard, blocked ? styles.reportingCardBlocked : styles.reportingCardRejected]}><Text style={[styles.reportingCardTitle, blocked ? styles.reportingBlockedText : styles.reportingRejectedText]}>{reportingCardText(alert.status)}</Text><View style={styles.reportingDateBox}><Text style={styles.reportingDate}>{alert.date}</Text></View></Pressable>; })}</ScrollView></View>;
-}
-
-export function DashboardAdditionalActions({ setActiveRoute, compact, dashboard, employee }) {
-  const additionalActions = [campaignActionForEmployee(employee), employeeActions[0], reportActions[0]];
-  const cards = additionalActions.map(([title, detail, icon, route, behavior, tone = 'blue']) => {
-    const disabled = behavior === 'reporting' && isReportingActionDisabled(dashboard);
-    return <Pressable key={route} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={() => setActiveRoute(route)} style={[styles.actionCard, styles.additionalAction, styles.moreAction, compact && styles.phoneActionCard, styles[`actionCard${tone}`], disabled && styles.disabledAction]}><View style={[styles.actionIcon, compact && styles.phoneActionIcon, styles[`actionIcon${tone}`], disabled && styles.disabledActionIcon]}><UiIcon name={icon} color={disabled ? colors.muted : colors.white} size={20} /></View><View style={compact && styles.phoneActionCopy}><Text style={[styles.actionTitle, compact && styles.phoneActionTitle, disabled && styles.disabledActionText]}>{title}</Text><Text style={[styles.actionDetail, compact && styles.phoneActionDetail, disabled && styles.disabledActionText]}>{disabled ? 'Unavailable today' : detail}</Text></View></Pressable>;
-  });
-  return <View style={styles.actionSections}><View style={styles.panelTitleRow}><Text style={styles.sectionTitle}>More</Text></View>{compact ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.additionalActionsScroll}>{cards}</ScrollView> : <View style={styles.additionalActions}>{cards}</View>}</View>;
+  return <View style={styles.reportingPanel}><View style={styles.reportingHeader}><View><Text style={styles.reportingTitle}>Reporting Status</Text><Text style={styles.reportingMessage}>Complete the pending reporting activity to unlock Field Work.</Text></View><Text style={styles.reportingCount}>{alerts.length} date{alerts.length === 1 ? '' : 's'}</Text></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reportingCards}>{alerts.map((alert) => { const normalizedStatus = normalizeReportingStatus(alert.status); const blocked = isBlockingReportingStatus(alert.status); const opensNonReporting = normalizedStatus === 'non_reported' || normalizedStatus === 'delayed'; return <Pressable key={`${alert.status}-${alert.date}`} accessibilityRole="button" accessibilityLabel={`${reportingCardText(alert.status)} ${alert.date}`} onPress={() => { if (opensNonReporting) { setNonReportingDate?.(alert.date); setActiveRoute(normalizedStatus === 'delayed' ? 'delayed-reporting' : 'non-reporting'); } else setActiveRoute('field-work'); }} style={[styles.reportingCard, normalizedStatus === 'delayed' ? styles.reportingCardDelayed : blocked ? styles.reportingCardBlocked : styles.reportingCardRejected]}><Text style={[styles.reportingCardTitle, normalizedStatus === 'delayed' ? styles.reportingDelayedText : blocked ? styles.reportingBlockedText : styles.reportingRejectedText]}>{reportingCardText(alert.status)}</Text><View style={styles.reportingDateBox}><Text style={styles.reportingDate}>{alert.date}</Text></View></Pressable>; })}</ScrollView></View>;
 }
 
 export function Leaderboard({ data, compact, scope, period, onScopeChange, onPeriodChange, apiBaseUrl }) {
@@ -287,7 +282,7 @@ export function Leaderboard({ data, compact, scope, period, onScopeChange, onPer
   return <View style={[styles.panel, styles.leaderboardPanel]}>
     <View style={styles.panelTitleRow}><View><Text style={styles.panelTitle}>Leaderboard</Text><Text style={styles.leaderboardHint}>{period === 'monthly' ? 'Current month' : period === 'quarterly' ? 'Current quarter' : 'Current financial year'} · sales achievement</Text></View>{rows.length > 3 ? <Pressable onPress={() => setShowAll((value) => !value)}><Text style={styles.link}>{showAll ? 'Top 3' : 'View all'}</Text></Pressable> : <Text style={styles.link}>Top {rows.length}</Text>}</View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.typeTabs}>{[['monthly', 'Monthly'], ['quarterly', 'Quarterly'], ['yearly', 'Yearly']].map(([item, label]) => <Pressable key={item} onPress={() => { setShowAll(false); onPeriodChange(item); }} style={[styles.typeTab, period === item && styles.typeTabActive]}><Text style={[styles.typeTabText, period === item && styles.typeTabTextActive]}>{label}</Text></Pressable>)}</ScrollView>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.typeTabs}>{[['geo', 'GEO'], ['hq', 'HQ'], ['division', 'Division']].map(([item, label]) => <Pressable key={item} onPress={() => { setShowAll(false); onScopeChange(item); }} style={[styles.typeTab, scope === item && styles.typeTabActive]}><Text style={[styles.typeTabText, scope === item && styles.typeTabTextActive]}>{label}</Text></Pressable>)}</ScrollView>
+    {/* Leaderboard scope tabs are intentionally hidden; the dashboard currently uses the default GEO scope. */}
     {rows.length ? <ScrollView horizontal={compact && !showAll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.leaderboardRows}>{visibleRows.map((row, index) => <View key={`${String(row.id || 'rank')}-${String(row.rank || index)}-${index}`} style={[styles.leaderboardRow, !showAll && styles.leaderboardTopRow]}><View style={styles.rankBadge}><Text style={styles.rankText}>{row.rank}</Text></View><View style={styles.leaderboardCopy}><Text style={styles.leaderboardName} numberOfLines={1}>{row.name}</Text><Text style={styles.leaderboardDetail}>{Number(row.sale || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })} · {row.achievement}% achievement</Text></View><Text style={styles.leaderboardGrowth}>{row.growth >= 0 ? '+' : ''}{row.growth}%</Text></View>)}</ScrollView> : <View><Text style={styles.emptyState}>{data?.loading ? 'Loading leaderboard…' : data?.error ? 'Leaderboard request failed: ' + data.errorMessage : 'No leaderboard data available for this scope.'}</Text>{data?.error ? <Text style={styles.apiTarget}>API: {apiBaseUrl}</Text> : null}</View>}
   </View>;
 }
@@ -366,16 +361,13 @@ export function LeaderboardV2({ data, compact, scope, period, periodValue, emplo
   if (!data) return null;
   const topRows = rows.slice(0, 3);
   const visibleRows = showAll ? rows : topRows;
-  const podiumRows = topRows.length === 3 ? [topRows[1], topRows[0], topRows[2]] : topRows;
   const personalStats = personalLeaderboardStats(data);
-  const scopeTitle = scope === 'geo' ? 'GEO ID' : scope === 'hq' ? 'HQ ID' : 'Division ID';
   return <View style={[styles.panel, styles.leaderboardPanel, styles.leaderboardModern]}>
     <View style={styles.panelTitleRow}><View><Text style={styles.panelTitle}>Leaderboard</Text><Text style={styles.leaderboardHint}>{period === 'monthly' ? 'Current month' : period === 'quarterly' ? 'Current quarter' : 'Current financial year'} · sales achievement</Text></View>{rows.length > 3 ? <Pressable onPress={() => setShowAll((value) => !value)}><Text style={styles.link}>{showAll ? 'Top 3' : 'View all'}</Text></Pressable> : null}</View>
-    <View style={styles.filterRow}><View style={styles.filterGroup}><Text style={styles.filterLabel}>Duration</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterOptions}>{[['monthly', 'Monthly'], ...(usesQuarterly ? [['quarterly', 'Quarterly']] : [['cycle', 'Cyclewise']]), ['yearly', 'Yearly']].map(([item, label]) => <Pressable key={item} onPress={() => { setShowAll(false); onPeriodChange(item); }} style={[styles.filterOption, activePeriod === item && styles.filterOptionActive]}><Text style={[styles.filterOptionText, activePeriod === item && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</ScrollView></View><View style={styles.filterGroup}><Text style={styles.filterLabel}>Leaderboard by</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterOptions}>{[['geo', 'GEO'], ['division', 'Division']].map(([item, label]) => <Pressable key={item} onPress={() => { setShowAll(false); onScopeChange(item); }} style={[styles.filterOption, scope === item && styles.filterOptionActive]}><Text style={[styles.filterOptionText, scope === item && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</ScrollView></View></View><View style={styles.periodFilter}><Text style={styles.filterLabel}>{activePeriod === 'monthly' ? 'Month' : activePeriod === 'cycle' ? 'Cyclewise' : activePeriod === 'quarterly' ? 'Quarter' : 'Financial Year'}</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterOptions}>{periods.map(([value, label]) => <Pressable key={value} onPress={() => { setShowAll(false); onPeriodValueChange(value); }} style={[styles.filterOption, periodValue === value && styles.filterOptionActive]}><Text style={[styles.filterOptionText, periodValue === value && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</ScrollView></View>
+    <View style={styles.filterRow}><View style={styles.filterGroup}><Text style={styles.filterLabel}>Duration</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterOptions}>{[['monthly', 'Monthly'], ...(usesQuarterly ? [['quarterly', 'Quarterly']] : [['cycle', 'Cyclewise']]), ['yearly', 'Yearly']].map(([item, label]) => <Pressable key={item} onPress={() => { setShowAll(false); onPeriodChange(item); }} style={[styles.filterOption, activePeriod === item && styles.filterOptionActive]}><Text style={[styles.filterOptionText, activePeriod === item && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</ScrollView></View>{/* Division/GEO leaderboard scope is intentionally hidden until the dashboard filter is finalised. */}</View><View style={styles.periodFilter}><Text style={styles.filterLabel}>{activePeriod === 'monthly' ? 'Month' : activePeriod === 'cycle' ? 'Cyclewise' : activePeriod === 'quarterly' ? 'Quarter' : 'Financial Year'}</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterOptions}>{periods.map(([value, label]) => <Pressable key={value} onPress={() => { setShowAll(false); onPeriodValueChange(value); }} style={[styles.filterOption, periodValue === value && styles.filterOptionActive]}><Text style={[styles.filterOptionText, periodValue === value && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</ScrollView></View>
     {data.loading ? <Text style={styles.leaderboardStatus}>Loading leaderboard results…</Text> : data.error ? <Text style={styles.leaderboardStatus}>Unable to load this leaderboard. Try another filter.</Text> : !rows.length ? <Text style={styles.leaderboardStatus}>No results available for this selection.</Text> : null}
     <View style={styles.leaderboardStats}><View style={styles.leaderboardStat}><Text style={styles.leaderboardStatValue}>{personalStats.rank}</Text><Text style={styles.leaderboardStatLabel}>Rank</Text></View><View style={styles.leaderboardStat}><Text style={styles.leaderboardStatValue}>{personalStats.achievement === '—' ? '—' : `${personalStats.achievement}%`}</Text><Text style={styles.leaderboardStatLabel}>Achievement</Text></View><View style={styles.leaderboardStat}><Text style={styles.leaderboardStatValue}>{formatLeaderboardSales(personalStats.sale)}</Text><Text style={styles.leaderboardStatLabel}>Sales</Text></View></View>
-    <Text style={styles.leaderboardSectionTitle}>Top performers</Text>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.leaderboardPodium}>{podiumRows.map((row, index) => <View key={`${String(row.id || 'rank')}-${String(row.rank || index)}-${index}`} style={[styles.performerCard, Number(row.rank) === 1 && styles.performerCardWinner, Number(row.rank) === 2 && styles.performerCardSecond, Number(row.rank) === 3 && styles.performerCardThird]}><View style={styles.performerHeader}><View style={[styles.performerRankBadge, Number(row.rank) === 1 && styles.performerRankBadgeWinner, Number(row.rank) === 2 && styles.performerRankBadgeSecond, Number(row.rank) === 3 && styles.performerRankBadgeThird]}><Text style={styles.performerRankText}>{Number(row.rank) === 1 ? '1st Rank' : Number(row.rank) === 2 ? '2nd Rank' : '3rd Rank'}</Text></View><Text style={[styles.performerTrophy, Number(row.rank) === 1 && styles.trophyGold, Number(row.rank) === 2 && styles.trophySilver, Number(row.rank) === 3 && styles.trophyBronze]}>🏆</Text></View><Text style={styles.performerScope}>{scopeTitle}: {String(row.id ?? '—')}</Text><Text style={styles.performerName} numberOfLines={2}>{row.name}</Text><Text style={styles.performerSale}>₹{Number(row.sale || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text><Text style={styles.performerAchievement}>{row.achievement}% achievement</Text></View>)}</ScrollView>
+    {/* Top performers / Top Products is under discussion and intentionally hidden for now. */}
     {showAll ? <View style={styles.leaderboardList}>{visibleRows.map((row, index) => <View key={`${String(row.id || 'rank')}-${String(row.rank || index)}-${index}`} style={styles.leaderboardRow}><View style={styles.rankBadge}><Text style={styles.rankText}>{row.rank}</Text></View><View style={styles.leaderboardCopy}><Text style={styles.leaderboardName} numberOfLines={1}>{row.name}</Text><Text style={styles.leaderboardDetail}>{Number(row.sale || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })} · target {Number(row.target || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</Text></View><Text style={styles.leaderboardGrowth}>{row.growth >= 0 ? '+' : ''}{row.growth}%</Text></View>)}</View> : null}
   </View>;
 }
@@ -405,17 +397,17 @@ const styles = StyleSheet.create({
   leaderboardModern: { borderColor: '#B9DDE4', backgroundColor: '#FBFEFF' },
   leaderboardStats: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   leaderboardStat: { flex: 1, padding: spacing.sm, borderRadius: 10, backgroundColor: '#EAF7F8', borderWidth: 1, borderColor: '#D4ECEF' },
-  leaderboardStatValue: { color: colors.navy, fontSize: 15, fontWeight: '900' },
-  leaderboardStatLabel: { color: colors.muted, fontSize: 10, marginTop: 2 },
-  leaderboardSectionTitle: { color: colors.navy, fontSize: 14, fontWeight: '900', marginTop: spacing.md, marginBottom: spacing.sm },
+  leaderboardStatValue: { color: colors.navy, fontSize: 17, fontWeight: '900' },
+  leaderboardStatLabel: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  leaderboardSectionTitle: { color: colors.navy, fontSize: 16, fontWeight: '900', marginTop: spacing.md, marginBottom: spacing.sm },
   filterGroup: { flex: 1, minWidth: 0, marginTop: spacing.sm },
   periodFilter: { marginTop: spacing.sm },
   filterRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  filterLabel: { color: colors.navy, fontSize: 11, fontWeight: '900', marginBottom: 5 },
+  filterLabel: { color: colors.navy, fontSize: 13, fontWeight: '900', marginBottom: 5 },
   filterOptions: { gap: 6, paddingRight: spacing.sm },
   filterOption: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#F1F4F5', borderWidth: 1, borderColor: '#E2E8EA' },
   filterOptionActive: { backgroundColor: '#E5F8F0', borderColor: '#8FDCC8' },
-  filterOptionText: { color: '#19343D', fontSize: 11, fontWeight: '800' },
+  filterOptionText: { color: '#19343D', fontSize: 13, fontWeight: '800' },
   filterOptionTextActive: { color: '#0F6B54' },
   leaderboardPodium: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', gap: spacing.sm, paddingTop: spacing.sm, paddingRight: spacing.sm },
   performerCard: { width: 150, minHeight: 128, padding: spacing.sm, borderRadius: 14, backgroundColor: '#F2F6FA', borderWidth: 1, borderColor: '#DDE7ED' },
@@ -447,9 +439,9 @@ const styles = StyleSheet.create({
   rankBadge: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#168D9A' },
   rankText: { color: colors.white, fontSize: 11, fontWeight: '900' },
   leaderboardCopy: { flex: 1, minWidth: 0 },
-  leaderboardName: { color: colors.navy, fontSize: 12, fontWeight: '900' },
-  leaderboardDetail: { color: colors.muted, fontSize: 9, marginTop: 2 },
-  leaderboardGrowth: { color: '#168B35', fontSize: 10, fontWeight: '900' },
+  leaderboardName: { color: colors.navy, fontSize: 14, fontWeight: '900' },
+  leaderboardDetail: { color: colors.muted, fontSize: 11, marginTop: 2 },
+  leaderboardGrowth: { color: '#168B35', fontSize: 12, fontWeight: '900' },
   inlineRoute: { color: colors.blue, fontSize: 13, fontWeight: '800' }, tourPager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.sm, paddingTop: spacing.sm }, tourPagerButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 2 }, tourPagerButtonDisabled: { opacity: 0.35 }, tourPagerIcon: { color: colors.blue, fontSize: 24, lineHeight: 20, fontWeight: '700' }, tourPagerText: { color: colors.blue, fontSize: 10, fontWeight: '800' }, tourPagerCount: { color: colors.muted, fontSize: 10, fontWeight: '800' },
   actionCard: { flex: 1, minWidth: 105, minHeight: 106, borderRadius: 16, padding: spacing.sm, alignItems: 'flex-start', justifyContent: 'flex-start', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, shadowColor: '#173042', shadowOpacity: 0.07, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 }, phoneActionCard: { minHeight: 62, flexDirection: 'row', alignItems: 'center', padding: 6 }, phoneActionIcon: { width: 30, height: 30, borderRadius: 15, marginBottom: 0, marginRight: 6, flexShrink: 0 }, phoneActionCopy: { flex: 1, minWidth: 0 }, phoneActionTitle: { marginTop: 0, textAlign: 'left', fontSize: 10, lineHeight: 12 }, phoneActionDetail: { textAlign: 'left', fontSize: 8, lineHeight: 10 },
   actionCardteal: { backgroundColor: '#E8F8F4', borderColor: '#BFE9DD' }, actionCardblue: { backgroundColor: '#EAF3FD', borderColor: '#C9E0F5' }, actionCardpurple: { backgroundColor: '#F1EBFC', borderColor: '#DED0F6' }, actionCardorange: { backgroundColor: '#FFF3E5', borderColor: '#F3D2A2' }, actionCardyellow: { backgroundColor: '#FFF9E5', borderColor: '#F4E1A3' }, actionCardnavy: { backgroundColor: '#EEF0FA', borderColor: '#D2D7F0' }, actionCardcyan: { backgroundColor: '#E8F8FA', borderColor: '#C2E8EC' }, moreAction: { minHeight: 106 },
@@ -469,4 +461,40 @@ const styles = StyleSheet.create({
   phoneSalesPanel: { flexDirection: 'column', alignItems: 'stretch' }, phoneSalesCopy: { flex: 0 }, phoneSalesValueBox: { width: 'auto', flex: 1 }, phoneBars: { width: '100%', justifyContent: 'space-around', marginTop: spacing.sm },
   phoneInsightRow: { flexDirection: 'column', flexWrap: 'nowrap' }, phoneInsightPanel: { width: '100%', flexGrow: 0, flexBasis: 'auto' },
   nonVisitPanel: { minHeight: 122, justifyContent: 'center' }, nonVisitContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.sm }, nonVisitIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green }, nonVisitCopy: { flexShrink: 1 }, nonVisitTitle: { color: colors.navy, fontSize: 17, fontWeight: '900' }, nonVisitMessage: { color: colors.muted, fontSize: 11, marginTop: 4 }, modernConsentPanel: { marginTop: spacing.md }, modernConsentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, modernConsentSubtitle: { color: colors.muted, fontSize: 10, marginTop: 3 }, consentProgress: { marginTop: spacing.md }, consentProgressHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.sm }, consentProgressPercent: { color: colors.navy, fontSize: 24, fontWeight: '900' }, consentProgressCount: { color: colors.muted, fontSize: 10, fontWeight: '800' }, consentProgressTrack: { height: 12, marginTop: spacing.sm, borderRadius: 6, backgroundColor: '#D4F2EC', overflow: 'hidden' }, consentProgressFill: { height: '100%', borderRadius: 6, backgroundColor: '#19B99D' }, consentProgressHint: { color: colors.muted, fontSize: 10, marginTop: 6 }, noConsentVisits: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg }, noConsentVisitsText: { flex: 1, color: colors.muted, fontSize: 12, fontWeight: '800' }, legalOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, backgroundColor: 'rgba(8, 27, 37, 0.55)' }, legalBackdrop: { ...StyleSheet.absoluteFillObject }, legalModal: { width: '100%', maxWidth: 520, maxHeight: '75%', padding: spacing.md, borderRadius: 18, backgroundColor: colors.white }, legalModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.sm }, legalModalTitle: { flex: 1, color: colors.navy, fontSize: 17, fontWeight: '900' }, legalClose: { color: colors.muted, fontSize: 28, lineHeight: 28 }, legalModalText: { color: colors.ink, fontSize: 13, lineHeight: 20 }, ...{ progressPanel: { display: 'none' } },
+  ...{
+    phoneActionCard: { minHeight: 62, flexDirection: 'row', alignItems: 'center', padding: 6, flexGrow: 1, flexBasis: 0 },
+    panelTitle: { color: colors.navy, fontSize: 19, fontWeight: '800' },
+    sectionTitle: { color: colors.navy, fontSize: 20, fontWeight: '800' },
+    link: { color: '#146DC1', fontSize: 14, fontWeight: '800' },
+    filterLabel: { color: colors.navy, fontSize: 13, fontWeight: '900' },
+    filterOptionText: { color: '#19343D', fontSize: 13, fontWeight: '800' },
+    typeTabText: { color: '#19343D', fontSize: 12, fontWeight: '800' },
+    leaderboardHint: { color: colors.muted, fontSize: 13, marginTop: 2 },
+    leaderboardStatValue: { color: colors.navy, fontSize: 17, fontWeight: '900' },
+    leaderboardStatLabel: { color: colors.muted, fontSize: 12, marginTop: 2 },
+    leaderboardName: { color: colors.navy, fontSize: 14, fontWeight: '900' },
+    leaderboardDetail: { color: colors.muted, fontSize: 11, marginTop: 2 },
+    leaderboardGrowth: { color: '#168B35', fontSize: 12, fontWeight: '900' },
+    kpiLabel: { height: 26, color: colors.ink, fontSize: 13, lineHeight: 15, fontWeight: '700' },
+    kpiDetail: { color: colors.ink, fontSize: 11, lineHeight: 13, marginTop: 0 },
+    monthLabel: { color: colors.ink, fontSize: 13, fontWeight: '800' },
+    monthDetail: { color: colors.muted, fontSize: 11, marginTop: 2 },
+    monthValue: { color: colors.navy, fontSize: 13, fontWeight: '900' },
+    actionTitle: { color: colors.navy, fontSize: 14, fontWeight: '800', marginTop: 3, textAlign: 'center' },
+    actionDetail: { color: colors.muted, fontSize: 12, textAlign: 'center' },
+    reportingPanel: { marginTop: spacing.md, marginBottom: spacing.md, padding: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: '#E4A2A2', backgroundColor: '#FFF1F1' },
+    reportingCardDelayed: { backgroundColor: '#FFF8D8', borderColor: '#D9B83F' },
+    reportingDelayedText: { color: '#8A6800' },
+    phoneSalesCopy: { flex: 1, minWidth: 0 },
+    phoneSalesValueBox: { width: 'auto', flex: 1, minWidth: 0 },
+    performanceAmountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minWidth: 0 },
+    performanceControl: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
+  },
 });
+
+// Keep the sales amount on one visual line on narrow screens. The toggle stays
+// in the middle of the left section, leaving the chart on the right.
+styles.phoneSalesCopy = { flex: 1, minWidth: 0 };
+styles.phoneSalesValueBox = { width: 170, minWidth: 170, flexGrow: 0, flexShrink: 0 };
+styles.performanceAmountRow = { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minWidth: 0 };
+styles.performanceControl = { flexDirection: 'row', alignItems: 'center', marginLeft: spacing.sm, flexShrink: 0 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { AppProvider, useAppContext } from '../context/AppContext';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import AppShell from '../components/AppShell';
@@ -14,14 +14,8 @@ function CurrentScreen() {
 
 function RootNavigator() {
   const { status } = useAuth();
-  const [showSplash, setShowSplash] = useState(true);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 2500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (showSplash || status === 'restoring') return <SplashScreen />;
+  if (status === 'restoring') return <SplashScreen />;
   if (status === 'unauthenticated' || status === 'signing-in') return <LoginScreen />;
   return <AppShell><CurrentScreen /></AppShell>;
 }
